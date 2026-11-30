@@ -721,11 +721,32 @@ def cmd_recommend(args) -> None:
             odds = simulate.chip_odds(draws, plan, [g for g in gameweeks if g in draws.gameweeks], available,
                                       players["position"].to_dict())
         stop = max(c["stop_event"] for c in available.values())
+        # The calendar runs to the end of the chips' window (GW19 for the first set) even when the
+        # plan stops sooner: the weeks after the plan keep its final squad.
+        weeks = chips.calendar_weeks(gameweeks, available)
+        long = players
+        if len(weeks) > len(gameweeks):
+            long, _ = predict_upcoming(len(weeks), args.model, bs, fx)
+        later = chips.extend(long, plan, gameweeks, weeks[len(gameweeks):], kwargs)
+        calendar = chips.schedule(chips.week_gains(long, gameweeks, plan, available, advice, kwargs, later, weeks),
+                                  available, weeks, advice, bs["chips"], gameweeks[-1])
         verdicts = chips.verdicts(advice, available, gw, players.at[plan.captains[gw], "name"], odds,
-                                  chips.fixture_weeks(fx, gw + 1, stop), {t["id"]: t["short_name"] for t in bs["teams"]})
+                                  chips.fixture_weeks(fx, gw + 1, stop), {t["id"]: t["short_name"] for t in bs["teams"]},
+                                  {r.chip: r for r in calendar})
         print(f"  >> {chips.headline(verdicts, gw)[1]}")
         for v in verdicts:
             print(f"     {v.title}. {v.detail}")
+        if calendar:
+            print(f"  Chip calendar (GW{weeks[0]}-{weeks[-1]}, one chip a GW):")
+            for line in chips.calendar_lines(calendar, gw):
+                print(f"     {line}")
+            print("     " + "".join(f"{'GW' + str(g) + ('+' if g > gameweeks[-1] else ''):>7s}" for g in weeks)
+                  + "    bar")
+            for r in calendar:
+                cells = "".join(f"{'' if g not in r.gains else f'{r.gains[g]:.1f}' + ('*' if g == r.gw else ' '):>7s}"
+                                for g in weeks)
+                print(f"     {cells}  {r.threshold:5g}  {chips.CHIP_NAMES[r.chip]}")
+            print("     * = planned week; + = past the plan's horizon (its final squad, no more transfers)")
         print("  The numbers:")
         for a in advice:
             flag = "PLAY" if a.recommended else "save"

@@ -169,9 +169,18 @@ def run_chip_advice(horizon: int, model: str, data_stamp, team_id: int, availabl
     bs, _ = live_data()
     # The chips are judged against the same plan the page is showing, week-by-week planning included.
     plan = solve(players, gameweeks, **kwargs)
-    windows = {c["name"]: c for c in bs["chips"] if c["name"] in available}
+    # Each chip is in bs["chips"] twice (GW1-19 and GW20-38): take the window this GW is in.
+    windows = {n: w for n, w in chips.available_chips(bs, [], gameweeks[0]).items() if n in available}
     base = {k: kwargs[k] for k in ("current_squad", "bank", "must_have", "banned")}
-    return chips.advise(players, gameweeks, plan, windows, base)
+    advice = chips.advise(players, gameweeks, plan, windows, base)
+    # The calendar runs to the end of the chips' window (GW19 for the first set) even when the
+    # plan stops sooner: the weeks after the plan keep its final squad.
+    weeks = chips.calendar_weeks(gameweeks, windows)
+    if len(weeks) > len(gameweeks):
+        players = predictions(len(weeks), model, data_stamp)[0]
+    later = chips.extend(players, plan, gameweeks, weeks[len(gameweeks):], base)
+    gains = chips.week_gains(players, gameweeks, plan, windows, advice, base, later, weeks)
+    return advice, chips.schedule(gains, windows, weeks, advice, bs["chips"], gameweeks[-1])
 
 
 @st.cache_data(show_spinner="Loading the simulations...")
@@ -794,7 +803,39 @@ def show_pitch(players: pd.DataFrame, plan, gw: int, labels: dict, fdr: dict, mi
             f"<div class='xp-bench'><div class='xp-row'>{bench}</div></div>")
 
 
-def show_chip_verdicts(advice: list, available: dict, gw: int, captain: str, chance: dict) -> None:
+def show_chip_calendar(calendar: list, gw: int, plan_gws: list[int]) -> None:
+    """Which GW of the plan each chip is for: the words, then what it adds week by week."""
+    weeks = sorted({g for r in calendar for g in r.gains} | set(plan_gws))
+    span = f"GW{weeks[0]}-{weeks[-1]}" if len(weeks) > 1 else f"GW{weeks[0]}"
+    st.markdown(f"**Chip calendar for {span}**")
+    for line in chips.calendar_lines(calendar, gw):
+        st.markdown(f"- {line}")
+    table = pd.DataFrame({"Chip": [chips.CHIP_NAMES[r.chip] for r in calendar],
+                          "Bar": [r.threshold for r in calendar],
+                          **{f"GW{g}" + ("+" if g > plan_gws[-1] else ""): [r.gains.get(g) for r in calendar]
+                             for g in weeks},
+                          "Planned": [f"GW{r.gw}" if r.gw else "-" for r in calendar],
+                          "Lasts until": [f"GW{r.stop}" for r in calendar]})
+
+    def mark(row):
+        r = calendar[row.name]
+        return ["font-weight:700;background-color:rgba(0,160,80,0.18)" if c.rstrip("+") == f"GW{r.gw}" else
+                ("color:#999" if c in cols and pd.notna(row[c]) and row[c] < r.threshold else "")
+                for c in row.index]
+
+    cols = [c for c in table.columns if c.startswith("GW")]
+    st.dataframe(table.style.apply(mark, axis=1).format({c: "{:.1f}" for c in cols} | {"Bar": "{:g}"}, na_rep=""),
+        hide_index=True, width="stretch")
+    st.caption("Each cell is what the chip adds that GW: captain xP (Triple Captain), bench xP (Bench Boost), "
+               "xP over this squad (Free Hit). Grey = below the bar; green = the planned week. The calendar runs to the "
+               "end of the chips' window (they expire after it, and the second set starts the GW after), so a "
+               "chip with no week above its bar still gets its best week rather than being lost. Weeks marked + "
+               "are past the plan's horizon: judged on the plan's final squad with no more transfers. The Wildcard "
+               "is judged on this week only: its value later depends on the transfers made before it.")
+
+
+def show_chip_verdicts(advice: list, available: dict, gw: int, captain: str, chance: dict,
+                       calendar: list, plan_gws: list[int]) -> None:
     """The chip call for this GW in plain words, near the top of Plan Ahead: one headline (play
     which chip, a close call, or none), then a line per chip with why, and a Play button."""
     if not available:
@@ -802,7 +843,7 @@ def show_chip_verdicts(advice: list, available: dict, gw: int, captain: str, cha
     stop = max(c["stop_event"] for c in available.values())
     weeks = chips.fixture_weeks(fx, gw + 1, stop)
     verdicts = chips.verdicts(advice, available, gw, captain, chance, weeks,
-                              {t["id"]: t["short_name"] for t in bs["teams"]})
+                              {t["id"]: t["short_name"] for t in bs["teams"]}, {r.chip: r for r in calendar})
     kind, text = chips.headline(verdicts, gw)
     with st.container(border=True):
         {"play": st.success, "close": st.warning, "none": st.info}[kind](f"**Chips: {text}**")
@@ -818,8 +859,12 @@ def show_chip_verdicts(advice: list, available: dict, gw: int, captain: str, cha
                           on_click=use_move, args=([], None, [], v.chip),
                           help="Sets \"Chip active this GW\" above and re-plans with it; your transfers "
                                "and Always/Never picks stay as they are.")
+        if calendar:
+            show_chip_calendar(calendar, gw, plan_gws)
         st.caption("This model's call is a simple rule: play a chip once what it adds this GW reaches a set "
                    "number, unless a later GW of the plan looks better; one chip a GW. "
+                   "The calendar gives each chip the week where it adds the most, one chip a GW: a week that reaches "
+                   "the chip's number, or its best week left if it would otherwise expire unused. "
                    "\"Chips: the numbers behind the advice\" at the bottom of the page has the details.")
 
 
@@ -906,8 +951,8 @@ with tab_plan:
     gain = sum(plan.xp.values()) - sum(hold.xp.values()) - config.HIT_COST * plan.total_hits
 
     available = {} if active else chips.available_chips(bs, me.chips_used, gw)
-    advice = run_chip_advice(horizon, model, stamp(), int(team_id), tuple(sorted(available)), **kwargs,
-                             **planning, free_transfers=ft, max_hits=int(max_hits)) if available else []
+    advice, calendar = run_chip_advice(horizon, model, stamp(), int(team_id), tuple(sorted(available)), **kwargs,
+                                       **planning, free_transfers=ft, max_hits=int(max_hits)) if available else ([], [])
     play_chips = [a.chip for a in advice if a.recommended and a.chip in ("3xc", "bboost")]   # strongest first
     draws = sim_draws(horizon, model, stamp())
     chance = {} if draws is None or not available else simulate.chip_odds(
@@ -928,7 +973,7 @@ with tab_plan:
                    "already made don't show until the deadline, so compare them with the list below."
                    if active in ("wildcard", "freehit") else "The captain/bench choices below account for it."))
     else:
-        show_chip_verdicts(advice, available, gw, players.at[plan.captains[gw], "name"], chance)
+        show_chip_verdicts(advice, available, gw, players.at[plan.captains[gw], "name"], chance, calendar, plan_gws)
 
     if plan.transfers_in:
         xp_cols = [f"xp_{g}" for g in plan_gws]

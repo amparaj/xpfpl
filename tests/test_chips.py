@@ -111,3 +111,70 @@ def test_fixture_weeks_finds_doubles_and_blanks():
     fx = [{"event": 5, "team_h": 1, "team_a": 2}, {"event": 5, "team_h": 3, "team_a": 4},
           {"event": 6, "team_h": 1, "team_a": 2}, {"event": 6, "team_h": 1, "team_a": 3}]
     assert chips.fixture_weeks(fx, 5, 6) == {6: {"doubles": [1], "blanks": [4]}}
+
+
+WEEKS = [13, 14, 15, 16, 17, 18, 19]   # GW13 to the end of the first set's window
+
+
+def test_calendar_runs_to_the_window_end_not_the_season():
+    # The first set expires after GW19; GW20-38 is a different window, not more time.
+    assert chips.calendar_weeks([13, 14, 15, 16, 17], _available(13)) == WEEKS
+    assert chips.calendar_weeks([13, 14, 15, 16, 17], {"3xc": {"stop_event": 38}}) == [13, 14, 15, 16, 17]
+    assert chips.calendar_weeks([20, 21, 22], _available(20)) == [20, 21, 22]   # GW38 is too far to see
+
+
+def test_calendar_plays_every_expiring_chip_and_names_the_second_set():
+    # The screenshot's case: BB best in GW17, 3xc in GW16, FH never near its bar of 18.
+    gains = {"bboost": {13: 10.8, 14: 11.3, 15: 10.9, 16: 10.8, 17: 11.7, 18: 9.0, 19: 9.5},
+             "3xc": {13: 5.9, 14: 5.6, 15: 6.0, 16: 6.1, 17: 5.8, 18: 5.0, 19: 5.5},
+             "freehit": {13: 3.0, 14: 3.4, 15: 4.0, 16: 3.6, 17: 2.7, 18: 5.0, 19: 1.0}}
+    advice = [_advice("bboost", 10.8, 8.0, better_later=True, later_gw=17, later_gain=11.7),
+              _advice("3xc", 5.9, 6.0, better_later=True, later_gw=16, later_gain=6.1),
+              _advice("freehit", 3.0, 18.0)]
+    rows = chips.schedule(gains, _available(13), WEEKS, advice, BS["chips"], planned_to=17)
+    cal = {r.chip: r for r in rows}
+    assert cal["bboost"].gw == 17 and cal["3xc"].gw == 16
+    assert cal["freehit"].gw == 18 and cal["freehit"].must and cal["freehit"].renews == 20
+    lines = chips.calendar_lines(rows, 13)
+    fh = next(x for x in lines if x.startswith("Free Hit"))
+    assert "play in GW18" in fh and "expires after GW19" in fh and "second Free Hit arrives in GW20" in fh
+    assert "past the plan's horizon" in fh
+    v = {x.chip: x for x in chips.verdicts(advice, _available(13), 13, calendar=cal)}
+    assert "Planned for GW17 (11.7 vs 10.8 now)" in v["bboost"].detail
+    assert "Planned for GW18" in v["freehit"].detail and "must be played by GW19" in v["freehit"].detail
+
+
+def test_calendar_resolves_a_clash_for_the_most_points():
+    # Both want GW16; BB moves to its next-best week rather than 3xc losing its only qualifying one.
+    avail = {"bboost": {"stop_event": 38}, "3xc": {"stop_event": 38}}
+    gains = {"bboost": {13: 5.0, 14: 9.0, 15: 6.0, 16: 12.0, 17: 7.0},
+             "3xc": {13: 4.0, 14: 4.0, 15: 4.0, 16: 9.0, 17: 4.0}}
+    advice = [_advice("bboost", 5.0, 8.0), _advice("3xc", 4.0, 6.0)]
+    cal = {r.chip: r for r in chips.schedule(gains, avail, [13, 14, 15, 16, 17], advice)}
+    assert cal["3xc"].gw == 16 and cal["bboost"].gw == 14
+    assert "GW16 adds more (12.0) but another chip has that week" in chips.calendar_lines([cal["bboost"]], 13)[0]
+
+
+def test_calendar_unexpired_chip_below_its_bar_is_kept():
+    avail = {"freehit": {"stop_event": 38}}
+    rows = chips.schedule({"freehit": {13: 3.0, 14: 4.0}}, avail, [13, 14], [_advice("freehit", 3.0, 18.0)])
+    assert rows[0].gw is None and "keep checking" in chips.calendar_lines(rows, 13)[0]
+
+
+def test_calendar_keeps_this_weeks_call_and_can_play_an_expiring_chip_now():
+    avail = {"3xc": {"stop_event": 19}, "bboost": {"stop_event": 15}}
+    gains = {"3xc": {13: 9.0, 14: 5.0, 15: 5.0, 16: 5.0, 17: 5.0},
+             "bboost": {13: 6.0, 14: 3.0, 15: 2.0}}
+    advice = [_advice("3xc", 9.0, 6.0), _advice("bboost", 6.0, 8.0)]
+    cal = {r.chip: r for r in chips.schedule(gains, avail, [13, 14, 15, 16, 17], advice)}
+    assert cal["3xc"].gw == 13            # this week's verdict stands
+    assert cal["bboost"].gw == 14         # below its bar, but it expires in GW15: best week left
+    # Nothing played this week and the expiring chip's best week is now: the headline says play it.
+    gains = {"freehit": {13: 6.0, 14: 3.0, 15: 2.0}}
+    advice = [_advice("freehit", 6.0, 18.0)]
+    cal = {r.chip: r for r in chips.schedule(gains, {"freehit": {"stop_event": 15}}, [13, 14, 15], advice)}
+    assert cal["freehit"].gw == 13
+    v = chips.verdicts(advice, {"freehit": {"stop_event": 15}}, 13, calendar=cal)
+    assert v[0].action == "last" and chips.headline(v, 13)[0] == "play"
+
+

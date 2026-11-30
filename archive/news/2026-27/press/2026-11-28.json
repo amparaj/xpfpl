@@ -1,0 +1,218 @@
+{
+ "clubs": [
+  {
+   "club": "Arsenal",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "I don't know, we still have a few hours for the game, so we're just trying to get everybody back.\" Mikel Arteta on whether [David Raya] will be fit"
+    },
+    {
+     "by": null,
+     "text": "Yeah, they're all training.\" Mikel Arteta on [David Raya]"
+    }
+   ],
+   "team": 1,
+   "team_code": 3
+  },
+  {
+   "club": "Bournemouth",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Everyone is ready, no injured players.\" Marco Rose"
+    },
+    {
+     "by": null,
+     "text": "He should get well very soon, and then Junior can start.\" Marco Rose on [Eli Junior Kroupi]"
+    }
+   ],
+   "team": 3,
+   "team_code": 91
+  },
+  {
+   "club": "Brentford",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "They're building the fitness level that's needed to come into the first-team space, but they're training with us pretty consistently.\" Keith Andrews on [Antoni Milambo] and [Josh Dasilva]"
+    }
+   ],
+   "team": 4,
+   "team_code": 94
+  },
+  {
+   "club": "Brighton and Hove Albion",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Kaoru won't be available. That's what I can say. But I'm quite positive that all the other players will be available.\" Fabian Hurzeler on [Kaoru Mitoma]"
+    }
+   ],
+   "team": 5,
+   "team_code": 36
+  },
+  {
+   "club": "Chelsea",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "It's one less week than the last game, so we are closer to recovering, but not for this game.\" Xabi Alonso on [Maxence Lacroix]"
+    },
+    {
+     "by": null,
+     "text": "Yes, [he has trained this week]. He's going to okay for tomorrow.\" Xabi Alonso on [Moises Caicedo]"
+    }
+   ],
+   "team": 6,
+   "team_code": 8
+  },
+  {
+   "club": "Coventry City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We don't know the significance of it yet but he won't be available for the weekend.\" Frank Lampard on [Taiwo Awoniyi]"
+    },
+    {
+     "by": null,
+     "text": "Ephron's trained today and hopefully will be in the squad.\" Frank Lampard on [Ephron Mason-Clark]"
+    }
+   ],
+   "team": 7,
+   "team_code": 9
+  },
+  {
+   "club": "Crystal Palace",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Sarr, that will not be a long, long one, but it will be weeks before he can help the team.\" Thomas Frank on [Ismaila Sarr]"
+    }
+   ],
+   "team": 8,
+   "team_code": 31
+  },
+  {
+   "club": "Everton",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "[We've] got bits and pieces going on, which I'm sure everybody else has as well.\" David Moyes on injuries"
+    },
+    {
+     "by": null,
+     "text": "Michael Keane has been in great form – any time he plays for us, he does really well.\" David Moyes on [Michael Keane]"
+    }
+   ],
+   "team": 9,
+   "team_code": 11
+  },
+  {
+   "club": "Hull City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He had surgery on Tuesday, it went good. The recovery is about three months.\" Sergej Jakirovic on [Tim Iroegbunam]"
+    },
+    {
+     "by": null,
+     "text": "In six days, we have three games, so every player is very important, and we have to do also rotation, so every player will get a chance to express himself.\" Sergej Jakirovic"
+    }
+   ],
+   "team": 11,
+   "team_code": 88
+  },
+  {
+   "club": "Leeds United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "As it stands, everyone's available [and] came through the last gameday and also through the week. No injuries to report.\" Daniel Farke"
+    }
+   ],
+   "team": 13,
+   "team_code": 2
+  },
+  {
+   "club": "Manchester City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "No [new injuries]. We have good news: Antoine is quite close. It's good news for us.\" Enzo Maresca"
+    },
+    {
+     "by": null,
+     "text": "He's already on the pitch, he's very close, hopefully can be next week.\" Enzo Maresca on [Antoine Semenyo]"
+    }
+   ],
+   "team": 15,
+   "team_code": 43
+  },
+  {
+   "club": "Manchester United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We are going to see during the day and tomorrow, how he wakes up, and see. We're not going to take any risks.\" Mauricio Pochettino on [Bruno Fernandes]"
+    }
+   ],
+   "team": 16,
+   "team_code": 1
+  },
+  {
+   "club": "Nottingham Forest",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Callum Hudson-Odoi trained with us and is fit. So, we're just missing Nicolás Domínguez and Savona. All others are available.\" Oliver Glasner"
+    }
+   ],
+   "team": 18,
+   "team_code": 17
+  },
+  {
+   "club": "Sunderland",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "[Alderete] has been assessed this morning and he's fine, but at the minute, we have a few players just on the edge with viruses.\" Regis Le Bris"
+    }
+   ],
+   "team": 20,
+   "team_code": 56
+  },
+  {
+   "club": "Tottenham Hotspur",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Lucas Bergvall is sick, I don't know if tomorrow he's available to play or not.\" Roberto De Zerbi"
+    },
+    {
+     "by": null,
+     "text": "Tosin started today with us. I don't know tomorrow, we analyse the situation.\" Roberto De Zerbi"
+    }
+   ],
+   "team": 19,
+   "team_code": 6
+  }
+ ],
+ "fetched": "2026-11-30T02:54:00+00:00",
+ "updated": "2026-11-28"
+}
