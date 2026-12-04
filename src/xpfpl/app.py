@@ -159,8 +159,17 @@ def show_transfer_options(options: pd.DataFrame, players: pd.DataFrame, chosen: 
     st.caption(f"Each row is the best plan with exactly that many transfers this week, the same squad held after it. "
                f"**xP after penalties** is the horizon's discounted xP, -{config.HIT_COST} per extra transfer; "
                "**Gain** is that over making none. **Net** is what the optimiser ranks by: the gain less the "
-               f"value of a free transfer rolled to next week ({config.FT_VALUE:g} xP, `config.FT_VALUE`) and "
+               f"value of a free transfer rolled to next week ({options.attrs.get('ft_value', config.FT_VALUE):.2g} xP "
+               f"this week; {_ft_value_note()}) and "
                "plus or minus expected price changes. The highest Net wins when the penalty limit allows it.")
+
+
+def _ft_value_note() -> str:
+    """How the value of rolling a free transfer is set, for captions."""
+    if config.FT_VALUE_FLOOR >= config.FT_VALUE:
+        return f"always {config.FT_VALUE:g}, `config.FT_VALUE`"
+    return (f"up to {config.FT_VALUE:g}: what one more free transfer would add this week, "
+            f"but at least {config.FT_VALUE_FLOOR:g}, so less when nothing else needs fixing")
 
 
 @st.cache_data(show_spinner="Checking chips...")

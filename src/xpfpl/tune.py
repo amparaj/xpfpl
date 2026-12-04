@@ -56,6 +56,7 @@ STAGES: list[tuple[str, dict[str, list]]] = [
     ("horizon and discount", {"horizon": [3, 5, 8], "discount": [0.8, 0.9]}),
     ("transfer planning", {"plan_transfers": [False, True], "max_hits": [0, 1, 2]}),
     ("free transfer value", {"ft_value": [0.5, 1.5, 3.0]}),
+    ("free transfer floor", {"ft_floor": [0.5, 1.0, 1.5, 3.0]}),
     ("bench weight", {"bench_weight": [0.05, 0.1, 0.2]}),
     ("price changes", {"price_weight": [0.0, 1.0, 3.0]}),
 ]
@@ -67,7 +68,7 @@ CHIP_STAGES: list[tuple[str, dict[str, list]]] = [
     ("wildcard", {"wildcard": [12.0, 20.0, 30.0]}),
 ]
 CONFIG_NAMES = {"horizon": "HORIZON", "discount": "DISCOUNT", "bench_weight": "BENCH_WEIGHT",
-                "ft_value": "FT_VALUE", "max_hits": "MAX_HITS", "plan_transfers": "PLAN_TRANSFERS",
+                "ft_value": "FT_VALUE", "ft_floor": "FT_VALUE_FLOOR", "max_hits": "MAX_HITS", "plan_transfers": "PLAN_TRANSFERS",
                 "price_weight": "PRICE_WEIGHT", "3xc": "TRIPLE_CAPTAIN_MIN_XP",
                 "bboost": "BENCH_BOOST_MIN_XP", "freehit": "FREE_HIT_MIN_GAIN",
                 "wildcard": "WILDCARD_MIN_GAIN"}

@@ -198,8 +198,12 @@ GLOSSARY = [
      f"Bench points only count through auto-subs, so bench xP is valued at {config.BENCH_WEIGHT:.0%}. "
      "That's why the optimiser prefers cheap benches unless Bench Boost is active."),
     ("Free transfer value",
-     f"Rolling an unused free transfer is treated as worth {config.FT_VALUE} xP, so the optimiser only "
-     "makes a transfer if it gains more than that."),
+     (f"Rolling an unused free transfer is treated as worth {config.FT_VALUE} xP, so the optimiser only "
+      "makes a transfer if it gains more than that."
+      if config.FT_VALUE_FLOOR >= config.FT_VALUE else
+      f"Rolling an unused free transfer is worth up to {config.FT_VALUE:g} xP: what one more free transfer would "
+      f"add this week, but at least {config.FT_VALUE_FLOOR:g} (something may break before next week). If nothing "
+      "else in your squad needs fixing, a banked transfer buys little, so a smaller gain is enough to make the move.")),
     ("Transfer penalty",
      f"Each transfer beyond your free ones costs {config.HIT_COST} points. 'Max transfer penalties' caps how many the "
      "optimiser may take."),

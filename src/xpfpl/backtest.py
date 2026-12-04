@@ -62,6 +62,7 @@ class Settings:
     discount: float = config.DISCOUNT
     bench_weight: float = config.BENCH_WEIGHT
     ft_value: float = config.FT_VALUE
+    ft_floor: float = config.FT_VALUE_FLOOR        # >= ft_value: rolling always worth ft_value
     max_hits: int = config.MAX_HITS
     budget: float = 100.0
     model: str = config.MODEL
@@ -75,7 +76,8 @@ class Settings:
 
     def label(self) -> str:
         parts = [self.season, self.model, f"h{self.horizon}", f"d{self.discount:g}",
-                 f"ft{self.ft_value:g}", f"bw{self.bench_weight:g}", f"hits{self.max_hits}"]
+                 f"ft{self.ft_value:g}" + (f"f{self.ft_floor:g}" if self.ft_floor < self.ft_value else ""),
+                 f"bw{self.bench_weight:g}", f"hits{self.max_hits}"]
         if self.plan_transfers:
             parts.append("plan")
         if self.price_weight:
@@ -258,7 +260,8 @@ def settle(squad: dict[int, int], bank: float, free_transfers: int, plan, chip: 
     """The squad (element -> purchase price in tenths), bank and free transfers after the week.
 
     A Free Hit squad is handed back at the end of the week. Building the opening squad is free
-    and doesn't earn next week's free transfer; a Wildcard or Free Hit doesn't use any up."""
+    and doesn't earn next week's free transfer; a Wildcard or Free Hit week leaves the banked
+    free transfers as they were (none used, no +1)."""
     squad, had_squad = dict(squad), bool(squad)
     moves = len(plan.transfers_in) if had_squad else 0
     if chip != "freehit":
@@ -272,9 +275,8 @@ def settle(squad: dict[int, int], bank: float, free_transfers: int, plan, chip: 
         if not squad:
             squad = {p: now_cost[p] for p in plan.squad}
             bank = budget - sum(squad.values()) / 10.0
-    if had_squad:
-        used = 0 if chip in ("wildcard", "freehit") else moves
-        free_transfers = min(max(free_transfers - used, 0) + 1, config.MAX_FREE_TRANSFERS)
+    if had_squad and chip not in ("wildcard", "freehit"):
+        free_transfers = min(max(free_transfers - moves, 0) + 1, config.MAX_FREE_TRANSFERS)
     return squad, bank, free_transfers
 
 
@@ -341,7 +343,7 @@ def play_week(settings: Settings, season: Season, gw: int, me: Manager) -> tuple
     pool = _shortlist(pool, squad, settings.pool_size)
 
     plan_settings = dict(discount=settings.discount, bench_weight=settings.bench_weight,
-                         ft_value=settings.ft_value, price_weight=settings.price_weight, time_limit=60)
+                         ft_value=settings.ft_value, ft_floor=settings.ft_floor, price_weight=settings.price_weight, time_limit=60)
     base = dict(current_squad=selling or None, bank=round(bank, 1), **plan_settings)
     plan = solve(pool, gws, **base, free_transfers=free_transfers, max_hits=settings.max_hits,
                  plan_transfers=settings.plan_transfers)

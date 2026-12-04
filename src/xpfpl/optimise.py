@@ -74,6 +74,7 @@ class Plan:
     objective: float
     budget_left: float
     notes: list[str] = field(default_factory=list)
+    ft_value: float = 0.0               # what rolling a free transfer was worth in this solve
     squads: dict[int, list[int]] = field(default_factory=dict)      # gw -> 15 players that week
     future_transfers: dict[int, dict] = field(default_factory=dict)  # gw -> {in, out, hits} (planned)
 
@@ -110,6 +111,7 @@ def solve(players: pd.DataFrame, gameweeks: list[int], *,
           discount: float = config.DISCOUNT,
           bench_weight: float = config.BENCH_WEIGHT,
           ft_value: float = config.FT_VALUE,
+          ft_floor: float = config.FT_VALUE_FLOOR,
           price_weight: float = 0.0,
           plan_transfers: bool = False,
           pool_size: int | None = None,
@@ -127,8 +129,19 @@ def solve(players: pd.DataFrame, gameweeks: list[int], *,
     must_have / banned: element ids forced into / kept out of the squad (your own judgement on news).
     transfers:     make exactly this many transfers this week (one-week mode only), taking the hits
                    that needs even beyond `max_hits`: what `transfer_options` compares.
+    ft_value / ft_floor: rolling a free transfer is worth `ft_value` at most; below that it is
+                   worth what one more free transfer would buy this week, but never less than
+                   `ft_floor` (see `rolled_ft_value`). ft_floor >= ft_value = a flat `ft_value`.
     """
     owned = current_squad or {}
+    if transfers is None:
+        ft_value = rolled_ft_value(
+            players, gameweeks, current_squad=current_squad, bank=bank, free_transfers=free_transfers,
+            unlimited_transfers=unlimited_transfers, triple_captain_gw=triple_captain_gw,
+            bench_boost_gw=bench_boost_gw, discount=discount, bench_weight=bench_weight,
+            ft_value=ft_value, ft_floor=ft_floor, price_weight=price_weight,
+            plan_transfers=plan_transfers, pool_size=pool_size, must_have=must_have, banned=banned,
+            time_limit=time_limit)
     # Prune players who can't matter, to keep the problem small.
     keep = (players["xp_total"] > 0.1) | players.index.isin(list(owned)) | players.index.isin(list(must_have))
     df = players[keep]
@@ -245,6 +258,7 @@ def solve(players: pd.DataFrame, gameweeks: list[int], *,
         objective=pulp.value(prob.objective),
         budget_left=round(budget - sum(cost[p] for p in squad), 1) + 0.0,  # +0.0 avoids "-0.0"
         notes=notes,
+        ft_value=ft_value,
         squads=squads,
     )
     if weekly:
@@ -272,6 +286,34 @@ def solve(players: pd.DataFrame, gameweeks: list[int], *,
         plan.xp[gw] = sum(df.at[p, col] for p in xi) + (cap_mult - 1) * df.at[captain, col]
         plan.bench_xp[gw] = sum(df.at[p, col] for p in bench)
     return plan
+
+
+def rolled_ft_value(players: pd.DataFrame, gameweeks: list[int], *,
+                    ft_value: float = config.FT_VALUE, ft_floor: float = config.FT_VALUE_FLOOR,
+                    **solve_kwargs) -> float:
+    """What rolling a free transfer to next week is worth, in xP, for `solve`'s objective.
+
+    A banked transfer pays off by letting you make one more move later without a hit. The flat
+    `ft_value` (tuned over whole seasons) is the average of that. This week it can be judged
+    better: if one more free transfer would add little now - the best f+1 free moves barely
+    beat the best f - nothing else in the squad needs fixing, and the banked transfer is
+    worth that little plus the chance something breaks before next week (`ft_floor`). So:
+
+        min(ft_value, max(ft_floor, best with f+1 free transfers - best with f))
+
+    both solved without hits and without any value for rolling. Returns `ft_value` unchanged
+    when the floor reaches it (the flat rule), and whenever rolling isn't possible or is
+    planned explicitly (no squad, a wildcard/free hit, week-by-week planning, none or 5 to use).
+    """
+    free = solve_kwargs.get("free_transfers", 1)
+    if (ft_floor >= ft_value or not solve_kwargs.get("current_squad")
+            or solve_kwargs.get("unlimited_transfers") or solve_kwargs.get("plan_transfers")
+            or not 1 <= free < config.MAX_FREE_TRANSFERS):
+        return ft_value
+    kwargs = {**solve_kwargs, "max_hits": 0, "ft_value": 0.0, "ft_floor": 0.0, "transfers": None}
+    now = solve(players, gameweeks, **{**kwargs, "free_transfers": free}).objective
+    more = solve(players, gameweeks, **{**kwargs, "free_transfers": free + 1}).objective
+    return min(ft_value, max(ft_floor, more - now))
 
 
 def _weekly_transfers(prob, df, ids, gameweeks, squad_vars, owned, cost, buy_cost, bank,
@@ -333,6 +375,9 @@ def transfer_options(players: pd.DataFrame, gameweeks: list[int], counts=(0, 1, 
         raise ValueError("transfer_options needs a current squad and one-week transfers.")
     discount = solve_kwargs.get("discount", config.DISCOUNT)
     bench_weight = solve_kwargs.get("bench_weight", config.BENCH_WEIGHT)
+    # Judge rolling once, on the real choices, so every count's `net` uses the same value.
+    ft_value = rolled_ft_value(players, gameweeks, **solve_kwargs)
+    solve_kwargs = {**solve_kwargs, "ft_value": ft_value, "ft_floor": ft_value}
     rows = []
     for k in counts:
         try:
@@ -345,6 +390,7 @@ def transfer_options(players: pd.DataFrame, gameweeks: list[int], counts=(0, 1, 
                      "xp": plan.value(gameweeks, discount, bench_weight), "objective": plan.objective,
                      "plan": plan})
     out = pd.DataFrame(rows)
+    out.attrs["ft_value"] = ft_value
     if out.empty:
         return out
     base = out.iloc[0]

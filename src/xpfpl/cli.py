@@ -448,6 +448,7 @@ def cmd_backtest(args) -> None:
 
     base = backtest.Settings(season=args.season, start_gw=args.start_gw, end_gw=args.end_gw,
                              horizon=args.horizon, discount=args.discount, ft_value=args.ft_value,
+                             ft_floor=args.ft_floor,
                              bench_weight=args.bench_weight, max_hits=args.max_hits,
                              budget=args.budget, model=args.model, chips=args.chips,
                              plan_transfers=args.plan, price_weight=args.price_weight,
@@ -664,6 +665,9 @@ def cmd_recommend(args) -> None:
         print(f"  Note: {note}")
 
     print("\n--- Transfers ---")
+    if plan.ft_value < config.FT_VALUE:
+        print(f"  Rolling a free transfer valued at {plan.ft_value:.1f} xP (not {config.FT_VALUE:g}): "
+              f"one more free transfer would add little this week.")
     if not plan.transfers_in:
         print(f"  Roll the transfer(s) - nothing beats keeping the squad.")
     else:
@@ -963,6 +967,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--horizon", type=int, default=config.HORIZON)
     p.add_argument("--discount", type=float, default=config.DISCOUNT)
     p.add_argument("--ft-value", type=float, default=config.FT_VALUE)
+    p.add_argument("--ft-floor", type=float, default=config.FT_VALUE_FLOOR,
+                   help="least a rolled free transfer is worth when nothing else needs fixing "
+                        "(>= --ft-value: always worth --ft-value)")
     p.add_argument("--bench-weight", type=float, default=config.BENCH_WEIGHT)
     p.add_argument("--max-hits", type=int, default=config.MAX_HITS)
     p.add_argument("--budget", type=float, default=100.0)
