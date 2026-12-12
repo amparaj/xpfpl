@@ -1,0 +1,234 @@
+{
+ "clubs": [
+  {
+   "club": "Arsenal",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He's doing really well, I think it's, I would say, a week or 10 days before he starts with the team to train.\" Mikel Arteta on [Bukayo Saka]"
+    }
+   ],
+   "team": 1,
+   "team_code": 3
+  },
+  {
+   "club": "Bournemouth",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "[No new injuries], not yet. I think Brooksy cramped but nothing special.\" Marco Rose"
+    },
+    {
+     "by": null,
+     "text": "We have to rotate, not just tomorrow. We even have to do it on Sunday and on Wednesday in [the EFL Cup against] Liverpool.\" Marco Rose"
+    }
+   ],
+   "team": 3,
+   "team_code": 91
+  },
+  {
+   "club": "Brentford",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Everyone from the City game [is] fine. Jannik picked up a knock in midweek in the game against Oxford, unfortunately, but everyone else, pretty good.\" Keith Andrews"
+    }
+   ],
+   "team": 4,
+   "team_code": 94
+  },
+  {
+   "club": "Brighton and Hove Albion",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Getting closer but not ready for Everton.\" Fabian Hurzeler on [Lewis Dunk]"
+    },
+    {
+     "by": null,
+     "text": "That's very positive, that everyone came out of this game good. No new injury concerns.\" Fabian Hurzeler"
+    }
+   ],
+   "team": 5,
+   "team_code": 36
+  },
+  {
+   "club": "Chelsea",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He's looking good, he's looking fit and he's in the squad for tomorrow.\" Xabi Alonso on [Maxence Lacroix]"
+    },
+    {
+     "by": null,
+     "text": "He will train more next week, so we are expecting more news next week.\" Xabi Alonso on [Joao Pedro]"
+    }
+   ],
+   "team": 6,
+   "team_code": 8
+  },
+  {
+   "club": "Coventry City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Caleb's trained in the last couple of days with us, and Aurele Amenda has trained, as well, this week. He's been out for a while, but he's now fully training with us this week, which is good news for us. So, those two are available.\" Frank Lampard"
+    },
+    {
+     "by": null,
+     "text": "Not yet [got a return date] but hopefully he'll start to integrate more into our full training next week.\" Frank Lampard on [Haji Wright]"
+    }
+   ],
+   "team": 7,
+   "team_code": 9
+  },
+  {
+   "club": "Crystal Palace",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Takehiro Tomiyasu has travelled, so that's very positive, so let's see what we do tomorrow. He is available for selection.\" Thomas Frank"
+    }
+   ],
+   "team": 8,
+   "team_code": 31
+  },
+  {
+   "club": "Fulham",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Josh will be out for six weeks and Ryan around eight weeks. Hugo's injury is not too serious and I believe he will be available for the Brighton or Arsenal game.\" Alvaro Arbeloa"
+    }
+   ],
+   "team": 10,
+   "team_code": 54
+  },
+  {
+   "club": "Hull City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "No, we don't have any [new] injured players. We have some problems like always after games, some kicks, but I'm expecting now on Saturday that Joe Gelhardt will join the group in full training.\" Sergej Jakirovic"
+    }
+   ],
+   "team": 11,
+   "team_code": 88
+  },
+  {
+   "club": "Leeds United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Noah Okafor won't be available tomorrow. After the last game, he was reporting some adductor problems. It's again an adductor strain. He's out for three weeks.\" Daniel Farke"
+    },
+    {
+     "by": null,
+     "text": "Lukas Nmecha with illness, Anton Stach with hip problems. But with them both, I'm optimistic to have them available for tomorrow.\" Daniel Farke"
+    }
+   ],
+   "team": 13,
+   "team_code": 2
+  },
+  {
+   "club": "Liverpool",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He didn't train yesterday. We are going day to day, honestly. He has some discomfort on the knee.\" Andoni Iraola on [Virgil van Dijk]"
+    }
+   ],
+   "team": 14,
+   "team_code": 14
+  },
+  {
+   "club": "Manchester City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "In some games, it has been Enzo, Ayyoub and Elliot. In some games, Elliot with Enzo and Rayan Cherki.\" Enzo Maresca on City's midfield"
+    }
+   ],
+   "team": 15,
+   "team_code": 43
+  },
+  {
+   "club": "Manchester United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We need to assess him tomorrow, to see if he can be involved in the game on Sunday.\" Mauricio Pochettino on [Marcus Rashford]"
+    }
+   ],
+   "team": 16,
+   "team_code": 1
+  },
+  {
+   "club": "Newcastle United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He could not train in the last few days, but today he has joined the group, and hopefully he doesn't get any setbacks now in the next days. So, he's available.\" Matthias Jaissle on [Yoane Wissa]"
+    }
+   ],
+   "team": 17,
+   "team_code": 4
+  },
+  {
+   "club": "Nottingham Forest",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "There is just one question mark: Igor. He had a fever yesterday, so he couldn't train yesterday and today.\" Oliver Glasner on [Igor Jesus]"
+    }
+   ],
+   "team": 18,
+   "team_code": 17
+  },
+  {
+   "club": "Sunderland",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He [Brobbey] should be okay to play, we'll see how long he can be involved, but he should be.\" Regis Le Bris"
+    },
+    {
+     "by": null,
+     "text": "With Noah, we don't know yet. He picked up a knock two or three games ago, and it hadn't fully settled.\" Regis Le Bris on [Noah Sadiki]"
+    }
+   ],
+   "team": 20,
+   "team_code": 56
+  },
+  {
+   "club": "Tottenham Hotspur",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Van de Ven and Luca Williams-Barnett didn't train today but no big problems. Same with Maddison and Tonali. They are all available. Mathys Tel is working with us and is available too.\" Roberto De Zerbi"
+    }
+   ],
+   "team": 19,
+   "team_code": 6
+  }
+ ],
+ "fetched": "2026-12-12T06:04:00+00:00",
+ "updated": "2026-12-11"
+}
