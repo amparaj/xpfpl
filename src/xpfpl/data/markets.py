@@ -9,7 +9,7 @@ sheets). Prices are probabilities (a share pays $1 if "Yes"), and the three resu
 sum to ~1.00: prediction markets carry almost no bookmaker margin.
 
 Two APIs: Gamma (https://gamma-api.polymarket.com) describes events and markets and gives the
-current prices; CLOB (https://clob.polymarket.com) gives each market's price history, which is
+current prices; the data API (https://data-api.polymarket.com) gives each market's price history, which is
 how finished matches get their *pre-deadline* odds back. Everything is read at the FPL deadline
 of the match's gameweek, never at kick-off: prices move on team news after the deadline, and a
 manager can't act on that.
@@ -41,7 +41,7 @@ from xpfpl import config
 from xpfpl.data import archive
 
 GAMMA = "https://gamma-api.polymarket.com"
-CLOB = "https://clob.polymarket.com"
+DATA_API = "https://data-api.polymarket.com"   # price histories (CLOB /prices-history retired Dec 2026)
 EPL_TAG = 306
 FIRST_SEASON_START = "2024-08-01T00:00:00Z"
 RAW_DIR = config.RAW_DIR / "polymarket"
@@ -85,6 +85,22 @@ def _get(url: str, params: dict | None = None, retries: int = 4):
     raise RuntimeError(f"Failed to fetch {url}")
 
 
+def _prices_history(token: str, start: int, end: int, minutes: int) -> list[dict]:
+    """One outcome token's price every `minutes` from `start` to `end` (unix seconds), as
+    [{"t": seconds, "p": price}] (the shape the old CLOB endpoint gave, kept in caches and the archive)."""
+    out, cursor = [], None
+    while True:
+        params = {"token_id": token, "start": int(start), "end": int(end), "bucket_seconds": minutes * 60}
+        if cursor:
+            params["cursor"] = cursor
+        page = _get(f"{DATA_API}/v2/prices-history", params)
+        out += [{"t": pt["timestamp"], "p": pt["price"]} for pt in page.get("data", [])]
+        more = page.get("pagination") or {}
+        cursor = more.get("next_cursor") if more.get("has_more") else None
+        if not cursor:
+            return out
+
+
 def _events(**params) -> list[dict]:
     """Every Gamma event matching `params`, following the 100-per-page pagination."""
     out, offset = [], 0
@@ -123,9 +139,7 @@ def _history(token: str, end: pd.Timestamp, cache: bool) -> list[dict]:
     if cache and (kept := archive.price_history(path.parent.name, token)) is not None:
         return kept
     stop = int(end.timestamp())
-    history = _get(f"{CLOB}/prices-history",
-                   {"market": token, "startTs": stop - HISTORY_DAYS * 86400, "endTs": stop,
-                    "fidelity": 60}).get("history", [])
+    history = _prices_history(token, stop - HISTORY_DAYS * 86400, stop, 60)
     if cache:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(history), encoding="utf-8")
@@ -144,9 +158,7 @@ def _fine_history(token: str, end: pd.Timestamp, cache: bool) -> list[dict]:
     if cache and (kept := archive.price_history(path.parent.name, token)) is not None:
         return kept
     stop = int(end.timestamp())
-    history = _get(f"{CLOB}/prices-history",
-                   {"market": token, "startTs": stop - FINE_HOURS * 3600, "endTs": stop,
-                    "fidelity": FINE_MINUTES}).get("history", [])
+    history = _prices_history(token, stop - FINE_HOURS * 3600, stop, FINE_MINUTES)
     if cache:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(history), encoding="utf-8")
@@ -636,10 +648,8 @@ def match_history(slug: str, days: float = 7, end: pd.Timestamp | None = None) -
         if name not in labels:
             continue
         token = json.loads(m.get("clobTokenIds") or "[]")
-        history = _get(f"{CLOB}/prices-history", {"market": token[0],
-                                                  "startTs": int(end.timestamp() - days * 86400),
-                                                  "endTs": int(end.timestamp()),
-                                                  "fidelity": 60 if days >= 1 else 5}).get("history", [])
+        history = _prices_history(token[0], end.timestamp() - days * 86400, end.timestamp(),
+                                  60 if days >= 1 else 5)
         rows += [{"time": pd.to_datetime(p["t"], unit="s", utc=True), "outcome": labels[name], "probability": p["p"]}
                  for p in history]
     return pd.DataFrame(rows, columns=["time", "outcome", "probability"])
