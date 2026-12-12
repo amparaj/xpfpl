@@ -5,7 +5,7 @@
 // events, reading each market's question, and fitting the expected goals the odds imply.
 
 const GAMMA = "https://gamma-api.polymarket.com";
-const CLOB = "https://clob.polymarket.com";
+const DATA_API = "https://data-api.polymarket.com";   // price histories (CLOB /prices-history retired Dec 2026)
 const EPL_TAG = 306;
 const MAIN_SLUG = /^epl-[a-z]+-[a-z]+-\d{4}-\d{2}-\d{2}/;
 const WIN = /^Will (.+?) win on /i;
@@ -233,10 +233,21 @@ export interface MatchHistory { hourly: Record<string, Points>; fine: Record<str
 
 const RESULTS = ["home_win", "draw", "away_win"];
 
-async function prices(token: string, stop: number, seconds: number, fidelity: number): Promise<Points> {
-  const q = new URLSearchParams({ market: token, startTs: String(stop - seconds), endTs: String(stop), fidelity: String(fidelity) });
-  const { history = [] } = await getJson<{ history?: { t: number; p: number }[] }>(`${CLOB}/prices-history?${q}`);
-  return history.map((pt) => [pt.t, pt.p]);
+/** Prices of one outcome token every `minutes` over the `seconds` up to `stop`, from the data API
+ * (the CLOB's /prices-history was retired in December 2026 and answers 410). */
+async function prices(token: string, stop: number, seconds: number, minutes: number): Promise<Points> {
+  const out: Points = [];
+  let cursor: string | null = null;
+  do {
+    const q = new URLSearchParams({ token_id: token, start: String(stop - seconds), end: String(stop),
+                                    bucket_seconds: String(minutes * 60) });
+    if (cursor) q.set("cursor", cursor);
+    const page = await getJson<{ data?: { timestamp: number; price: number }[];
+                                 pagination?: { has_more?: boolean; next_cursor?: string | null } }>(`${DATA_API}/v2/prices-history?${q}`);
+    for (const pt of page.data ?? []) out.push([pt.timestamp, pt.price]);
+    cursor = page.pagination?.has_more ? page.pagination.next_cursor ?? null : null;
+  } while (cursor);
+  return out;
 }
 
 /** A live match's result-price histories up to `end` (the snapshot job fetches these). */
