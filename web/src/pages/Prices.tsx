@@ -216,11 +216,11 @@ export default function Prices() {
       </div>
       <Table columns={changeColumns} data={changes} rowKey={(c) => c.key} limit={30} cardSub={["team", "pos", "day"]} cardStats={["move", "to"]} />
       <Note>
-        A move's day is the hourly check that first saw it{sinceStart < log.changes.length && <>; moves shown by gameweek
-        were made before the log started</>}. Prices are FPL's own; this model values a likely rise a little when it
-        picks a team (a riser bought now is worth more later), estimated from form and the week's transfers. FPL's progress
-        figures are new this season and are being kept day by day, so this model can learn from them once there's
-        enough history.
+        Each move is dated by the hourly check that first spotted it{sinceStart < log.changes.length && <>. Moves shown by
+        gameweek happened before the log started</>}. When this model picks a team it gives a little credit for a likely rise,
+        because a player bought before he goes up is worth more later. It guesses rises from form and the week's transfers.
+        FPL's progress figures are new this season and are being saved every day, so the model can learn from them once
+        there's enough history.
       </Note>
     </>
   );

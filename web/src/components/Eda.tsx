@@ -28,8 +28,8 @@ export default function WhatGoesWithPoints({ report }: { report: EdaReport }) {
     <>
       <h3>What goes with points?</h3>
       <p className="note" style={{ marginTop: 0 }}>
-        Everything here is as it stood <em>before</em> each match, set against that match's points: what this model sees.
-        (Setting a week's stats against the same week's points would only show that goals score points.)
+        Everything here is what was known <em>before</em> each match, compared with the points from that match. That's what
+        this model sees. (Comparing a week's stats with the same week's points would just show that goals score points.)
         Seasons {report.seasons.join(", ")}, players getting minutes ({int(report.rows)} player-matches).
       </p>
       <Segmented label="Position" value={pos} onChange={setPos} options={POSITIONS.map((p) => ({ value: p, label: p }))} />
@@ -38,16 +38,16 @@ export default function WhatGoesWithPoints({ report }: { report: EdaReport }) {
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Linked with points</h3>
           {corr.length > 0 && <Bars rows={corr} value="rho" label="Rank correlation with points" sign={(r) => r.rho} />}
-          <p className="note">Spearman rank correlation of each feature with the match's points. Averages of the same stat over
-            different windows move together, so the list repeats itself.</p>
+          <p className="note">How closely each input goes with the points scored (Spearman rank correlation). Many inputs are
+            near-copies of each other, like the 5- and 10-match averages of the same stat, so the list repeats itself.</p>
         </div>
         <div className="card">
           <h3 style={{ marginTop: 0 }}>What moves this model's forecast</h3>
           {shap.length > 0
             ? <Bars rows={shap} value="mean_abs" label="Average effect on xP (points)" sign={(r) => r.direction} />
             : <p className="note">Needs the LightGBM model.</p>}
-          <p className="note">SHAP for the LightGBM part of this model: how far each feature moves a player's xP from the average,
-            on average. A feature that only repeats another gets little here.</p>
+          <p className="note">How much each input moves a player's xP in the LightGBM part of this model, on average (SHAP).
+            An input that just repeats another one scores low here.</p>
         </div>
       </div>
       <Legend items={[{ label: MORE, color: color.s1 }, { label: FEWER, color: color.s2 }]} />
@@ -89,13 +89,13 @@ function Raincloud({ row }: { row: Row }) {
     <div className="card">
       <h3 style={{ marginTop: 0 }}>How {row.position} points are spread</h3>
       <p className="note" style={{ marginTop: 0 }}>
-        Per appearance: average {pts(row.mean)}, half of all scores between {dec(row.p25, 0)} and {dec(row.p75, 0)};
-        {" "}{pct(row.share_2_or_fewer)} were 2 or fewer and {pct(row.share_10_plus, 1)} were 10+.
+        The average appearance scores {pts(row.mean)}. Half of all scores are between {dec(row.p25, 0)} and {dec(row.p75, 0)},
+        {" "}{pct(row.share_2_or_fewer)} are 2 or fewer and {pct(row.share_10_plus, 1)} are 10+.
       </p>
       <Chart make={make} height={230} ariaLabel={`Spread of ${row.position} points per appearance`} />
-      <p className="note">Bars: the share of appearances with each score. Below: the middle 50% (box), 5th–95th percentile (line),
-        median (tick) and a sample of single scores. Most appearances are a 1 or a 2; the rare hauls pull the average up,
-        which is why xP sits above the typical score.</p>
+      <p className="note">The bars show how often each score happens. Underneath, the box covers the middle half of scores, the
+        line covers 90% of them, the tick is the median and the dots are a sample of real scores. Most appearances score 1 or
+        2. The rare hauls pull the average up, which is why xP is usually higher than a typical score.</p>
     </div>
   );
 }
@@ -131,11 +131,11 @@ export function DistributionScores({ rows, season }: { rows: Row[]; season: stri
     <>
       <h3>Is the whole spread right?</h3>
       <p className="note" style={{ marginTop: 0 }}>
-        Two scores for a forecast of the chance of <em>every</em> score, lower is better: the <strong>log score</strong> (how
-        surprised the forecast was by what happened, so a confident miss costs a lot) and the <strong>RPS</strong> (how far the
-        forecast's spread sat from the score: 7 when 8 happened beats 2). The benchmark is what a forecaster with no model would
-        say: the spread of scores past players of the same position and similar 5-match form went on to get. The distribution
-        model is a PyTorch network that forecasts the chances directly instead of simulating matches.
+        These two scores check the chance given to <em>every</em> possible score, not just the average. Lower is better. The{" "}
+        <strong>log score</strong> punishes a confident forecast that turns out wrong. The <strong>RPS</strong> is gentler on near
+        misses, so forecasting 7 when he scored 8 beats forecasting 2. The benchmark is what you'd guess with no model: how past
+        players in the same position and similar form went on to score. The distribution model is a neural network that
+        forecasts the chances directly instead of simulating matches.
       </p>
       <Table columns={columns} data={rows} sort="log_score" desc={false} rowKey={(r) => r.model} />
       <Note>{season}, players getting minutes ({int(rows[0]?.rows ?? 0)} player-matches).</Note>

@@ -49,8 +49,8 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
     current = next((e["id"] for e in bs["events"] if e["is_current"]), None)
     data = analysis(bs, fx, current, model) if current else None
     if data is None:
-        st.info("No gameweek in progress with a saved forecast. From the next deadline this tab follows that "
-                "gameweek against the forecast saved before it.")
+        st.info("There's no gameweek on with a saved forecast. From the next deadline, this tab follows the "
+                "gameweek live against the forecast made before it.")
         return
     gw = data["gw"]
     players = pd.DataFrame(bs["elements"]).set_index("id")
@@ -64,10 +64,10 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
     label, colour = status(data)
     st.subheader(f"GW{gw}: {data['done']} of {data['total']} matches over")
     st.badge(label, color=colour)
-    st.caption(f"Against the {data['model']} forecast saved before the deadline"
+    st.caption(f"Compared with the {data['model']} forecast saved before the deadline"
                + (f" ({data['forecast_made'][:16].replace('T', ' ')} UTC)" if data.get("forecast_made") else "")
-               + f". Live points from FPL, as of {data['generated'][:16].replace('T', ' ')} UTC (cached two minutes; "
-               "**Refresh live FPL data** reloads now). The next gameweek is planned in Plan Ahead.")
+               + f". Live points from FPL as of {data['generated'][:16].replace('T', ' ')} UTC. They update every "
+               "couple of minutes, or click **Refresh live FPL data**. To plan the next gameweek, go to Plan Ahead.")
 
     cols = st.columns(4)
     for col, (key, label) in zip(cols, (("model", "This Model's Team"), ("mine", "My Team"))):
@@ -75,22 +75,22 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
         if team:
             delta = None if team["forecast"] is None else team["points"] - team["forecast"]
             col.metric(label, f"{team['points']:.0f} pts", None if delta is None else f"{delta:+.0f} vs forecast {team['forecast']:.0f}",
-                       help=(f"Better than {team['percentile']:.0%} of its simulated weeks." if team["settled"] and team["percentile"] is not None
+                       help=(f"Better than {team['percentile']:.0%} of the simulated weeks." if team["settled"] and team["percentile"] is not None
                              else f"{team['still_to_play']} still to play ({team['still_xp']:.1f} xP to come)."))
     week = data["week"]
     if week.get("n"):
         cols[2].metric("Players expected to feature", f"{week['bias']:+.2f} a player",
-                       help=f"{week['points']:.2f} points each against {week['xp']:.2f} xP, {week['n']} players whose matches are over.")
+                       help=f"They scored {week['points']:.2f} points each against {week['xp']:.2f} xP ({week['n']} players whose matches are over).")
         if week.get("inside") is not None:
             cols[3].metric("Inside their range", f"{week['inside']:.0%}",
-                           help=f"Of those scores, inside the middle 80% of simulated scores (about 80% is right). "
-                                f"Hauls (10+): {week['hauls']} vs {week['hauls_expected']:.1f} expected.")
+                           help=f"How many of those scores landed inside the player's range. About 80% is right. "
+                                f"Hauls (10+): {week['hauls']}, against {week['hauls_expected']:.1f} expected.")
     model_team = data["teams"].get("model")
     if model_team and model_team.get("made_at") and data.get("deadline"):
         gap = pd.Timestamp(data["deadline"]) - pd.Timestamp(model_team["made_at"])
         if gap > pd.Timedelta(days=2):
-            st.warning(f"This Model's Team was picked {gap.days} days before the deadline and not again since, so it missed "
-                       "the team news in between. Run `xpfpl recommend` (or Plan Ahead) on deadline day.")
+            st.warning(f"This Model's Team was picked {gap.days} days before the deadline and never updated, so it "
+                       "missed the team news in between. Run `xpfpl recommend` (or Plan Ahead) on deadline day.")
 
     teams = {label: data["teams"][k] for k, label in (("model", "This Model's Team"), ("mine", "My Team")) if data["teams"].get(k)}
     if teams:
@@ -110,10 +110,10 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
                      .rename(columns={"role": "Picked", "xp": "xP", "Counted": "Points", "verdict": "Mainly"}),
                      hide_index=True, width="stretch",
                      column_config={"xP": st.column_config.NumberColumn(format=style.POINTS),
-                                    "Diff": st.column_config.NumberColumn(format="%+.1f", help="His points minus xP, once his matches are over")})
+                                    "Diff": st.column_config.NumberColumn(format="%+.1f", help="His points minus his xP, once his matches are over.")})
         notes = [f"{name(s['in'])} on for {name(s['out'])}" for s in team["subs"]]
         if team["armband"] not in (None, team["captain"]):
-            notes.append(f"armband to {name(team['armband'])} (the captain didn't play)")
+            notes.append(f"{name(team['armband'])} took the armband (the captain didn't play)")
         if notes:
             st.caption("Automatic substitutions: " + "; ".join(notes) + ".")
 
@@ -123,12 +123,12 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
                      column_config={c: st.column_config.NumberColumn(format=style.POINTS)
                                     for c in ["xP", "Points", "Points − xP", *PARTS.values()]})
-        st.caption("Points minus xP per player expected to feature, split into three parts that add up to it. "
-                   "**Minutes**: played when he might not have (+), or didn't (−), against the chance he was given. "
-                   "**Finishing**: goals and assists beyond or short of the match's xG and xA (mostly luck). "
-                   "**Chances & the rest**: how many chances he got against his xP, clean sheets, bonus, saves, "
-                   "defensive contribution, cards. A minutes or rest part that stays on one side week after week is "
-                   "what to fix in the model; finishing evens out.")
+        st.caption("How far players beat or missed their xP on average, split into three parts that add up. "
+                   "**Minutes**: playing when he might not have (+), or not playing when he was expected to (−). "
+                   "**Finishing**: scoring or assisting more or less than the chances deserved (mostly luck). "
+                   "**Chances & the rest**: everything else, like how many chances he got, clean sheets, bonus, "
+                   "saves and cards. Finishing evens out over time. If minutes or the rest stay on one side week "
+                   "after week, the model needs fixing.")
 
     # Everyone else: the players in the teams are in their own table.
     in_teams = {p["element"] for team in data["teams"].values() for p in team["picks"]}
@@ -136,7 +136,7 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
     if len(done):
         st.markdown("#### Who beat the forecast, and who fell short")
         if in_teams:
-            st.caption("Everyone else: the players in the teams above are in their table.")
+            st.caption("Everyone else. Players in the teams above are in their own table.")
         side = st.segmented_control("Show", ["Fell short", "Beat it", "Biggest either way"], default="Fell short", key="live_side") or "Fell short"
         shown = done[done["error"] < 0] if side == "Fell short" else done[done["error"] > 0] if side == "Beat it" else done
         shown = shown.reindex(shown["error"].abs().sort_values(ascending=False).index).head(30)
@@ -168,4 +168,4 @@ def render(bs: dict, fx: list[dict], team_short: dict[int, str], model: str = co
         st.dataframe(diag[["gw", "n", "error", *PARTS]].rename(columns={"gw": "GW", "n": "Players", "error": "Points − xP", **PARTS}),
                      hide_index=True, width="stretch",
                      column_config={c: st.column_config.NumberColumn(format=style.POINTS) for c in ["Points − xP", *PARTS.values()]})
-        st.caption("The same split for every gameweek scored so far (`xpfpl scorecard`), per player getting minutes.")
+        st.caption("The same split for every gameweek so far (`xpfpl scorecard`), per player getting minutes.")

@@ -131,13 +131,13 @@ def verdicts(advice: list[ChipAdvice], available: dict[str, dict], gw: int, capt
         name, stop = CHIP_NAMES[a.chip], available[a.chip]["stop_event"]
         what = f"{name} on {captain}" if a.chip == "3xc" and captain else name
         unit = {"3xc": "captain xP", "bboost": "bench xP"}.get(a.chip, "xP gained")
-        numbers = f"{unit} {a.gain:.1f}; this model plays it from {a.threshold:g}"
+        numbers = f"{unit} {a.gain:.1f}, worth playing from {a.threshold:g}"
         planned = (calendar or {}).get(a.chip)
         if (planned is not None and planned.gw == gw and chosen is None
                 and not (a.recommended or (a.expiring and a.gain > 0))):
             chosen = a.chip
-            detail = (f"No week up to GW{stop} reaches {a.threshold:g}, but it expires after GW{stop} and this "
-                      f"is its best week left ({numbers}).")
+            detail = (f"No week before GW{stop} reaches {a.threshold:g}, but the chip expires after GW{stop} and "
+                      f"this is its best week left ({numbers}).")
             if planned.renews:
                 detail += f" The second {name} arrives in GW{planned.renews}."
             out.append(Verdict(a.chip, "last", f"Play {what}: its best week before it expires", detail))
@@ -145,7 +145,7 @@ def verdicts(advice: list[ChipAdvice], available: dict[str, dict], gw: int, capt
         if not (a.recommended or (a.expiring and a.gain > 0)):
             if planned is not None and planned.gw is not None and planned.gains[planned.gw] < a.threshold:
                 why = (f"Planned for GW{planned.gw} ({planned.gains[planned.gw]:.1f} vs {a.gain:.1f} now): no week "
-                       f"reaches {a.threshold:g}, but it must be played by GW{stop} or it's lost.")
+                       f"reaches {a.threshold:g}, but it must be played by GW{stop} or you lose it.")
             elif planned is not None and planned.gw is not None:
                 why = f"Planned for GW{planned.gw} ({planned.gains[planned.gw]:.1f} vs {a.gain:.1f} now)."
             elif planned is not None and planned.best is not None and planned.best != gw:
@@ -159,30 +159,30 @@ def verdicts(advice: list[ChipAdvice], available: dict[str, dict], gw: int, capt
             continue
         if chosen is not None:
             out.append(Verdict(a.chip, "wait", f"Not this week: {name}",
-                               f"It qualifies too ({numbers}), but only one chip can be played a gameweek "
-                               f"and {CHIP_NAMES[chosen]} is the stronger case. It lasts until GW{stop}."
+                               f"It's worth playing too ({numbers}), but you can only play one chip a week "
+                               f"and {CHIP_NAMES[chosen]} is the better bet. It lasts until GW{stop}."
                                + (f" Planned for GW{calendar[a.chip].gw} instead."
                                   if calendar and a.chip in calendar and calendar[a.chip].gw else "")))
             continue
         chosen = a.chip
         if a.expiring and not a.recommended:
             out.append(Verdict(a.chip, "last", f"Play {what}: last chance",
-                               f"It expires after GW{gw}, so anything it adds is a gain ({numbers})."))
+                               f"It expires after GW{gw}, so any points it adds are a bonus ({numbers})."))
             continue
         if a.gain < a.threshold * (1 + config.CHIP_CLOSE_CALL):
             action, title = "close", f"Close call: {what}"
-            detail = (f"It only just qualifies ({numbers}). Playing it now is reasonable, "
+            detail = (f"It only just makes the cut ({numbers}). Playing it now is fine, "
                       f"and so is waiting for a better week.")
         else:
             action, title = "play", f"Play {what}"
-            detail = f"A clear case ({numbers})."
+            detail = f"It's well worth it ({numbers})."
         o = odds.get(a.chip)
         if o:
-            detail += (f" In the simulated weeks it adds {o['p10']:.0f}-{o['p90']:.0f} points (middle 80%) "
-                       f"and reaches {o['threshold']:g} in {o['p_clear']:.0%} of them.")
+            detail += (f" In 8 simulations out of 10 it adds {o['p10']:.0f}-{o['p90']:.0f} points, and it "
+                       f"reaches {o['threshold']:g} in {o['p_clear']:.0%} of them.")
             if o.get("p_beats_later") is not None:
-                detail += f" This week beats every later week of the plan in {o['p_beats_later']:.0%}"
-                detail += (": a later week comes out ahead more often than not." if o["p_beats_later"] < 0.5
+                detail += f" This week beats every later week of the plan {o['p_beats_later']:.0%} of the time"
+                detail += (", so a later week is more likely to be better." if o["p_beats_later"] < 0.5
                            else ".")
         if a.chip in ("3xc", "bboost", "freehit") and not a.expiring:
             kind, label = ("blanks", "blank") if a.chip == "freehit" else ("doubles", "double")
@@ -191,10 +191,10 @@ def verdicts(advice: list[ChipAdvice], available: dict[str, dict], gw: int, capt
                 g = min(coming)
                 clubs = ", ".join(team_names.get(t, str(t)) for t in coming[g][:6])
                 more = f" and {len(coming[g]) - 6} more" if len(coming[g]) > 6 else ""
-                detail += (f" GW{g} is a {label} gameweek ({clubs}{more}), before the chip expires after "
-                           f"GW{stop}: {label}s are usually the best weeks for it.")
+                detail += (f" GW{g} is a {label} gameweek ({clubs}{more}) and comes before the chip expires "
+                           f"after GW{stop}. {label.capitalize()}s are usually the best weeks for it.")
             else:
-                detail += (f" No {label} gameweeks are scheduled before it expires after GW{stop}, so there is "
+                detail += (f" No {label} gameweeks are scheduled before it expires after GW{stop}, so there's "
                            f"no obvious better week coming.")
         out.append(Verdict(a.chip, action, title, detail))
     return sorted(out, key=lambda v: not v.play)   # the chip to play first, then the rest in advise's order
@@ -344,19 +344,19 @@ def calendar_lines(rows: list[ChipWeek], gw: int) -> list[str]:
             x = r.gains[r.gw]
             if x < r.threshold:
                 line = (f"{name}: play {when}. No week reaches the bar of {r.threshold:g}, but it expires after "
-                        f"GW{r.stop} and an unused chip scores nothing: GW{r.gw} is its best week left "
+                        f"GW{r.stop} and an unused chip is worth nothing. GW{r.gw} is its best week left "
                         f"({unit} {x:.1f}).")
             else:
                 line = f"{name}: play {when} ({unit} {x:.1f}, bar {r.threshold:g})."
             if r.best is not None and r.best != r.gw:
                 line += f" GW{r.best} adds more ({r.gains[r.best]:.1f}) but another chip has that week."
             if r.planned_to is not None and r.gw > r.planned_to:
-                line += f" GW{r.gw} is past the plan's horizon: judged on its final squad, so re-check nearer the time."
+                line += f" GW{r.gw} is beyond the plan and assumes no more transfers, so check again nearer the time."
         elif r.best is not None:
             line = (f"{name}: no week up to GW{max(r.gains)} reaches the bar of {r.threshold:g} "
-                    f"(best GW{r.best}, {unit} {r.gains[r.best]:.1f}). It lasts until GW{r.stop}: keep checking.")
+                    f"(best is GW{r.best}, {unit} {r.gains[r.best]:.1f}). It lasts until GW{r.stop}, so keep checking.")
         else:
-            line = f"{name}: no week of the plan to judge it on."
+            line = f"{name}: there's no week in the plan to judge it on."
         if r.renews:
             line += f" The second {name} arrives in GW{r.renews}."
         out.append(line)

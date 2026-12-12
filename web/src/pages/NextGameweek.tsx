@@ -64,7 +64,7 @@ export default function NextGameweek() {
           Plot.dot(captains, { x: first, y: label, r: 5, fill: color.s1, stroke: color.surface, strokeWidth: 2 }),
           Plot.text(captains, { x: top + 1, y: label, text: (r: Row) => `${Math.round((r.p_haul ?? 0) * 100)}% 10+`, dx: 6, textAnchor: "start", fill: color.ink2 }),
           Plot.tip(captains, Plot.pointerY({ x: first, y: label, title: (r: Row) =>
-            `${label(r)}: ${pts(r[first])} xP\nmiddle 80% of simulated weeks: ${band(r.pts_p10, r.pts_p90)} points\n` +
+            `${label(r)}: ${pts(r[first])} xP\nlikely range: ${band(r.pts_p10, r.pts_p90)} points\n` +
             `10+: ${pct(r.p_haul)} · 2 or fewer: ${pct(r.p_blank)}` })),
         ],
       });
@@ -199,27 +199,27 @@ export default function NextGameweek() {
     <>
       <h2>Next Gameweek: GW{gw}</h2>
       <p className="lede">
-        This {next.model} model's forecast for GW{gw}, whose deadline is {when(next.deadline)}: who is expected to score the most, the captain
+        This {next.model} model's forecast for GW{gw} (deadline {when(next.deadline)}). Who's expected to score the most, the best captain
         picks, and how each club's next {horizon.length === 1 ? "fixture looks" : `${horizon.length} gameweeks look`}.
       </p>
       {stale.length > 0 && (
         <p className="note">
           <span className="tag warn">Team news has changed</span> for {stale.length} player{stale.length > 1 ? "s" : ""} since
-          this forecast was saved{next.made_at ? ` (${when(next.made_at)})` : ""}, so their xP here doesn't know it yet:{" "}
+          this forecast was made{next.made_at ? ` (${when(next.made_at)})` : ""}, so their xP here doesn't take it into account:{" "}
           {stale.slice(0, 8).map((r) => `${site.player.get(r.element)!.web_name} (${flagLabel(r.status ?? "a", r.chance)} → ${flagLabel(r.now?.status ?? "a", r.now?.chance)})`).join(", ")}
-          {stale.length > 8 && ", ..."}. This model is run again before the deadline.
+          {stale.length > 8 && ", ..."}. The forecast is run again before the deadline.
         </p>
       )}
       {tiles.length > 0 && <Tiles tiles={tiles} />}
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Captain picks</h3>
-        {ranged && <Legend items={[{ label: "xP", color: color.s1, kind: "dot" }, { label: "Middle 80% of simulated scores", color: `color-mix(in srgb, ${color.s1} 35%, transparent)` }]} />}
+        {ranged && <Legend items={[{ label: "xP", color: color.s1, kind: "dot" }, { label: "Likely range (8 weeks in 10)", color: `color-mix(in srgb, ${color.s1} 35%, transparent)` }]} />}
         <Chart make={captainChart} height={captains.length * 28 + 40} ariaLabel={`The ten players with the highest xP in GW${gw}`} />
         <p className="note">
           The ten highest xP for GW{gw} alone. A captain scores double.
-          {ranged && <> The bar is each player's middle 80% of scores when the gameweek was simulated thousands of times, and the
-            number is his chance of 10+: two picks with the same xP can carry very different risk (<a href="#about">how it works</a>).</>}
+          {ranged && <> The bar shows where he scores 8 weeks out of 10, and the number is his chance of 10+. Two players with
+            the same xP can be very different gambles (<a href="#about">how it works</a>).</>}
         </p>
       </div>
 
@@ -232,22 +232,22 @@ export default function NextGameweek() {
              cardSub={["club", "pos", "opp", "conf"]} cardStats={[`xp${gw}`, "total"]}
              detail={(r) => <WhyProjection player={r.player} forecast={r} gw={gw} gameweeks={horizon} />} />
       <Note>
-        Click a player for why this model expects what it does.
-        {hasConfidence && <> Confidence is how far this model's three parts agree on him: where they disagree (Low), forecasts have
-          missed by more than usual.</>} The 30 highest expected points (xP) over GW{horizon[0]}–{horizon[horizon.length - 1]}, already cut for injury flags.
-        {hasRanges && <> Simulated: the middle 80% of his GW{gw} points, and his chances of 10+ and of 2 or fewer, from playing the
-          gameweek thousands of times.</>}
-        {hasRotation && <> Midweek: a player whose club played a cup or European match this week has his GW{gw} xP
-          multiplied by what his own minutes in it have meant in the past, most of all for squad players (hover for his group;
-          see <a href="#about">About</a>).</>}
+        The 30 players with the most expected points (xP) over GW{horizon[0]}–{horizon[horizon.length - 1]}, after injury news.
+        Click a player to see why.
+        {hasConfidence && <> Confidence is how much the model's three parts agree on him. When they disagree (Low), the
+          forecast has tended to be further out than usual.</>}
+        {hasRanges && <> The simulated columns show where he scores 8 weeks in 10 in GW{gw}, and his chances of 10+ and of 2 or
+          fewer.</>}
+        {hasRotation && <> Midweek: if his club played a cup or European match this week, his GW{gw} xP is adjusted for how many
+          minutes he played in it. It matters most for squad players (hover for details, or see <a href="#about">About</a>).</>}
       </Note>
 
       <h3>Fixtures</h3>
       <Table columns={fixtureColumns} data={clubs} sort="avg" rowKey={(c) => c.team} cardSub={[`gw${gw}`]} cardStats={["avg"]} />
       <Note>
-        Each club's chance of winning, from this model's own club ratings (the darker, the likelier).
+        Each club's chance of winning, from this model's own club ratings. Darker means more likely.
         {midweekAhead && <> A badge such as <span className="tag cup">{competition("champions-league").short} Tue</span>
-          marks a cup or European match in the week before that gameweek (hover for the opponent).</>}
+          means the club plays a cup or European match earlier that week (hover for the opponent).</>}
       </Note>
     </>
   );

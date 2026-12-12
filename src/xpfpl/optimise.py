@@ -409,7 +409,7 @@ def sensitivity(players: pd.DataFrame, gameweeks: list[int], sims: int = 20, noi
     The noise is one multiplicative factor per player, shared across the horizon (a player the
     model over-rates is over-rated every week): xP * exp(N(0, noise²) - noise²/2), which keeps the
     expected xP unchanged. `noise` = 0.25 is about the spread of the models' disagreements.
-    Returns {"moves": this week's transfers (or "Roll"), "captains": the GW captain}, each with
+    Returns {"moves": this week's transfers (or "No transfer"), "captains": the GW captain}, each with
     the number and share of runs it won.
     """
     rng = np.random.default_rng(seed)
@@ -422,7 +422,7 @@ def sensitivity(players: pd.DataFrame, gameweeks: list[int], sims: int = 20, noi
         plan = solve(noisy, gameweeks, **solve_kwargs)
         out = ", ".join(sorted(players.at[p, "name"] for p in plan.transfers_out))
         into = ", ".join(sorted(players.at[p, "name"] for p in plan.transfers_in))
-        moves[f"OUT {out}  IN {into}" if into else "Roll the transfer(s)"] += 1
+        moves[f"{out} → {into}" if into else "No transfer"] += 1
         captains[players.at[plan.captains[gameweeks[0]], "name"]] += 1
 
     def table(counter: Counter, label: str) -> pd.DataFrame:

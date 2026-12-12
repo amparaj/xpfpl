@@ -147,29 +147,29 @@ def show_transfer_options(options: pd.DataFrame, players: pd.DataFrame, chosen: 
         "Transfers": options["transfers"],
         "Out": [names(o) or "-" for o in options["out"]],
         "In": [names(i) or "-" for i in options["in"]],
-        "Penalty": [f"-{config.HIT_COST * h}" if h else "" for h in options["hits"]],
-        "xP after penalties": options["xp"],
+        "Hits": [f"-{config.HIT_COST * h}" if h else "" for h in options["hits"]],
+        "xP after hits": options["xp"],
         "Gain": options["gain"],
         "Net": options["net"],
-        "": ["this plan" if t == chosen else "" for t in options["transfers"]],
+        "": ["the plan" if t == chosen else "" for t in options["transfers"]],
     })
     st.dataframe(table, hide_index=True, width="stretch",
                  column_config={c: st.column_config.NumberColumn(format=POINTS)
-                                for c in ("xP after penalties", "Gain", "Net")})
-    st.caption(f"Each row is the best plan with exactly that many transfers this week, the same squad held after it. "
-               f"**xP after penalties** is the horizon's discounted xP, -{config.HIT_COST} per extra transfer; "
-               "**Gain** is that over making none. **Net** is what the optimiser ranks by: the gain less the "
-               f"value of a free transfer rolled to next week ({options.attrs.get('ft_value', config.FT_VALUE):.2g} xP "
-               f"this week; {_ft_value_note()}) and "
-               "plus or minus expected price changes. The highest Net wins when the penalty limit allows it.")
+                                for c in ("xP after hits", "Gain", "Net")})
+    st.caption(f"Each row is the best you can do with exactly that many transfers this week, keeping the squad "
+               f"after that. **xP after hits** is the expected points over the horizon, minus {config.HIT_COST} for "
+               "each extra transfer. **Gain** is how much better that is than making no transfers. **Net** is what "
+               "the optimiser actually goes by. It's the gain, minus what a saved free transfer is worth "
+               f"({options.attrs.get('ft_value', config.FT_VALUE):.2g} points this week, {_ft_value_note()}), "
+               "adjusted for expected price changes. The plan picks the highest Net that your hit limit allows.")
 
 
 def _ft_value_note() -> str:
     """How the value of rolling a free transfer is set, for captions."""
     if config.FT_VALUE_FLOOR >= config.FT_VALUE:
-        return f"always {config.FT_VALUE:g}, `config.FT_VALUE`"
-    return (f"up to {config.FT_VALUE:g}: what one more free transfer would add this week, "
-            f"but at least {config.FT_VALUE_FLOOR:g}, so less when nothing else needs fixing")
+        return "a fixed setting"
+    return (f"between {config.FT_VALUE_FLOOR:g} and {config.FT_VALUE:g}, lower when the squad doesn't need "
+            "much fixing")
 
 
 @st.cache_data(show_spinner="Checking chips...")
@@ -270,11 +270,11 @@ def show_monte_carlo(players: pd.DataFrame, plan, gw: int, gameweeks: tuple[int,
     target = int(round(plan.xp[gw] / 10) * 10)
     st.markdown(f"**How GW{gw} could go** ({draws.sims:,} simulated gameweeks)")
     m = st.columns(4)
-    m[0].metric("Likely range", f"{q[0]:.0f}-{q[2]:.0f}", help="The middle 80% of simulated scores: one week in "
-                "ten below the first number, one in ten above the second.")
+    m[0].metric("Likely range", f"{q[0]:.0f}-{q[2]:.0f}", help="8 weeks in 10 land in this range. One in ten "
+                "goes lower and one in ten goes higher.")
     m[1].metric("Median", f"{q[1]:.0f}")
-    m[2].metric("Average", f"{week.mean():.1f}", help="Usually a little above the XI's xP: the simulation plays "
-                "the auto-subs and the vice-captain, which xP leaves out.")
+    m[2].metric("Average", f"{week.mean():.1f}", help="Usually a bit higher than the starting XI's xP, because "
+                "the simulation also counts auto-subs and the vice-captain.")
     m[3].metric(f"Chance of {target}+", f"{(week >= target).mean():.0%}")
     hist = pd.DataFrame({"points": week})
     bars = alt.Chart(hist).mark_bar(color=SERIES, opacity=0.85).encode(
@@ -285,8 +285,9 @@ def show_monte_carlo(players: pd.DataFrame, plan, gw: int, gameweeks: tuple[int,
     rule = alt.Chart(pd.DataFrame({"xp": [plan.xp[gw]]})).mark_rule(color=FORECAST, strokeWidth=2).encode(
         x="xp:Q", tooltip=[alt.Tooltip("xp:Q", title="XI xP", format=".2f")])
     st.altair_chart((bars + rule).properties(height=220), width="stretch")
-    st.caption("Orange: the XI's xP. Every simulated week draws the goals in each fixture, who plays, goals, "
-               "assists, clean sheets, bonus and cards, with each player's average matched to his xP.")
+    st.caption("The orange line is the starting XI's xP. Each simulated week plays out every match: who plays, "
+               "who scores and assists, clean sheets, bonus and cards. Over all the simulations, each player "
+               "averages his xP.")
 
     c = st.columns(2)
     xp = players.loc[plan.lineups[gw], f"xp_{gw}"].sort_values(ascending=False)
@@ -302,40 +303,51 @@ def show_monte_carlo(players: pd.DataFrame, plan, gw: int, gameweeks: tuple[int,
     }), hide_index=True, width="stretch",
         column_config={"xP": st.column_config.NumberColumn(format=POINTS),
                        **{k: st.column_config.NumberColumn(format=PERCENT) for k in ("10+", "2 or fewer", "Best pick")}})
-    c[0].caption("His own points, before the armband. Best pick: how often he outscores every other option "
-                 "in the same simulated week. The captain is still the highest xP; the odds show how close it is.")
-    c[1].markdown(f"**This plan ({simulate.moves_label(players, plan)}) against the alternatives**")
+    c[0].caption("Points are the player's own, before doubling for the captaincy. **Best pick** is how often he "
+                 "outscores everyone else on the list. The plan still captains the highest xP. These odds show "
+                 "how close the call is.")
+    label = simulate.moves_label(players, plan)
+    c[1].markdown(f"**Is the plan ({label}) the right call?**")
     if odds:
+        played = [g for g in gameweeks if g in draws.gameweeks]
+        span = f"GW{played[0]}" + (f"-{played[-1]}" if len(played) > 1 else "")
+        rolled = None if plan.transfers_in else plan.ft_value
+        for o in odds:
+            c[1].markdown(simulate.odds_verdict(label, o, span, rolled))
         c[1].dataframe(pd.DataFrame({
-            "Against": [o["label"] for o in odds], "Their moves": [o["moves"] for o in odds],
-            "Ahead in": [o["p_better"] for o in odds], "Average margin": [o["mean"] for o in odds],
-            "Middle 80%": [f"{o['p10']:+.0f} to {o['p90']:+.0f}" for o in odds],
+            "Option": [o["label"] for o in odds], "Transfers": [o["moves"] for o in odds],
+            "Plan wins": [o["p_better"] for o in odds],
+            "Option wins": [1 - o["p_better"] - o["p_tie"] for o in odds],
+            "Plan vs option": [o["mean"] for o in odds],
+            "Range": [f"{o['p10']:+.0f} to {o['p90']:+.0f}" for o in odds],
         }), hide_index=True, width="stretch",
-            column_config={"Ahead in": st.column_config.NumberColumn(format=PERCENT),
-                           "Average margin": st.column_config.NumberColumn(format="%+.1f")})
-        c[1].caption(f"This page's plan against each alternative over GW{gameweeks[0]}-{draws.gameweeks[-1]}, "
-                     "in the same simulated weeks (same injuries, goals and clean sheets), discounted like the "
-                     "optimiser and after transfer penalties. Near 50% is a coin flip: either choice is fine.")
+            column_config={
+                "Plan wins": st.column_config.NumberColumn(format=PERCENT, help="Share of simulations where the plan scores more."),
+                "Option wins": st.column_config.NumberColumn(format=PERCENT, help="Share of simulations where this option scores more."),
+                "Plan vs option": st.column_config.NumberColumn(
+                    format="%+.1f", help="The plan's points minus this option's, on average. Below zero means the option scores more."),
+                "Range": st.column_config.TextColumn(help="The same difference in 8 simulations out of 10.")})
+        c[1].caption(f"Both teams play the same {draws.sims:,} simulated weeks over {span}, with the same injuries, "
+                     "goals and clean sheets. Transfer hits are taken off, and later weeks count for a bit less, "
+                     "as in the optimiser.")
         if squad is not None:
-            c[1].markdown(f"This page's plan: **{simulate.moves_label(players, plan)}**. "
-                          f"**Save as my GW{gw} team** saves it as it is.")
-            also = c[1].selectbox("With the chip (advice: PLAY)", [*play_chips, None], key="use_move_chip",
+            also = c[1].selectbox("Play a chip with it?", [*play_chips, None], key="use_move_chip",
                                   format_func=lambda k: CHIP_LABELS[k] if k else "No chip",
-                                  help="One chip a gameweek. The first is the chip advice's strongest case "
-                                       "(gain over its threshold).") if play_chips else None
+                                  help="The chip advice says to play these this week. You can only play one, "
+                                       "and the first is the strongest case.") if play_chips else None
             if also:
-                c[1].button(f"Keep this plan + {CHIP_LABELS[also]}", key="use_move_keep", on_click=use_move,
+                c[1].button(f"Keep the plan and play {CHIP_LABELS[also]}", key="use_move_keep", on_click=use_move,
                             args=(squad, None, [], also))
             for i, o in enumerate(odds):
                 c[1].button(f"Switch to: {o['moves']}" + (f" + {CHIP_LABELS[also]}" if also else ""),
                             key=f"use_move_{i}", on_click=use_move,
                             args=(squad, o["transfers_in"], o["transfers_out"], also))
-            c[1].caption("**Switch to** replaces this plan with that alternative: it sets Always pick / Never pick"
-                         + (" and the chip" if play_chips else "") + " above (replacing what's there). Check it, "
-                         f"then **Save as my GW{gw} team**. Clear those boxes to go back to the optimiser's own "
-                         "plan.")
+            c[1].caption("**Switch to** fills in Always pick and Never pick"
+                         + (" and the chip" if play_chips else "") + " above so the plan makes that move instead. "
+                         f"Check it, then press **Save as my GW{gw} team**. To get the optimiser's own plan back, "
+                         "clear those boxes.")
     else:
-        c[1].caption("Nothing to compare: no alternative plan differs from this one.")
+        c[1].caption("No other plan comes close enough to compare.")
     if "selected_by" in players:
         show_field(field.against(draws, gw, field.plan_team(plan, gw), players, chip=chip), players, odds)
 
@@ -346,19 +358,21 @@ def show_field(f: dict | None, players: pd.DataFrame, odds: list[dict] | None = 
     if not f:
         return
     gw = f["gw"]
-    st.markdown(f"**Against the field in GW{gw}** (display only: the plan still maximises xP)")
+    st.markdown(f"**You against the average manager in GW{gw}**")
+    st.caption("For information only. The plan still goes for the most xP, not for rank.")
     m = st.columns(3)
-    m[0].metric("Beats the average manager", f"{f['p_beat']:.0%}",
-                help="How often this team outscores the field (every player's points x his effective ownership) "
-                     "in the same simulated week: the weeks you gain rank.")
-    m[1].metric("Margin, middle 80%", f"{f['p10']:+.0f} to {f['p90']:+.0f}",
-                help=f"Average {f['margin']:+.1f}, by this model's xP: it rates the crowd's players lower than its "
-                     "own picks, so the average flatters any team it picked. The spread is the rank risk.")
-    m[2].metric("Swing", f"±{f['sd']:.1f}", help="The standard deviation of the margin: bigger = a bolder team, "
-                "more rank gained or lost either way.")
+    m[0].metric("Chance you beat them", f"{f['p_beat']:.0%}",
+                help="How often your team outscores the average manager in the simulations. "
+                     "Those are the weeks your rank goes up.")
+    m[1].metric("Points ahead or behind", f"{f['p10']:+.0f} to {f['p90']:+.0f}",
+                help=f"8 simulations in 10 land in this range. The average is {f['margin']:+.1f}, but take that with "
+                     "a pinch of salt: this model rates its own picks above the crowd's, so it flatters any team it "
+                     "chose.")
+    m[2].metric("Swing", f"±{f['sd']:.1f}", help="How far the gap usually moves either way. A bigger swing means a "
+                "bolder team: more rank to win or lose.")
     name = players["name"].to_dict()
     c = st.columns(2)
-    for col, key, title in ((c[0], "threats", "Popular players you're under the field on"),
+    for col, key, title in ((c[0], "threats", "Popular players you don't have (or don't start)"),
                             (c[1], "differentials", "Your differentials")):
         rows = f.get(key) or []
         col.markdown(f"*{title}*")
@@ -374,21 +388,22 @@ def show_field(f: dict | None, players: pd.DataFrame, odds: list[dict] | None = 
             col.caption("None.")
     if odds and any("field" in o for o in odds):
         st.dataframe(pd.DataFrame({
-            "Against": [o["label"] for o in odds if "field" in o],
-            "Their moves": [o["moves"] for o in odds if "field" in o],
-            "This plan beats the field": [o["field"]["a"]["p_beat"] for o in odds if "field" in o],
-            "They beat the field": [o["field"]["b"]["p_beat"] for o in odds if "field" in o],
-            "This plan's swing": [o["field"]["a"]["sd"] for o in odds if "field" in o],
-            "Their swing": [o["field"]["b"]["sd"] for o in odds if "field" in o],
+            "Option": [o["label"] for o in odds if "field" in o],
+            "Transfers": [o["moves"] for o in odds if "field" in o],
+            "Plan beats average": [o["field"]["a"]["p_beat"] for o in odds if "field" in o],
+            "Option beats average": [o["field"]["b"]["p_beat"] for o in odds if "field" in o],
+            "Plan swing": [o["field"]["a"]["sd"] for o in odds if "field" in o],
+            "Option swing": [o["field"]["b"]["sd"] for o in odds if "field" in o],
         }), hide_index=True, width="stretch",
             column_config={k: st.column_config.NumberColumn(format=PERCENT)
-                           for k in ("This plan beats the field", "They beat the field")}
-                          | {k: st.column_config.NumberColumn(format="±%.1f") for k in ("This plan's swing", "Their swing")})
-    st.caption("Effective ownership (EO) = the share of managers counting a player's points, a captain twice: "
-               "ownership x his chance of playing (scaled to 11 starters a manager) plus an estimated captaincy "
-               "share (FPL publishes it only after the deadline). Yours: 0 benched or not owned, 1 started, 2 captain. "
-               "Swing = (yours - EO) x the spread of his points: negative = you lose ground when he hauls. "
-               "Use it for close calls, when the xP between two options is about a point.")
+                           for k in ("Plan beats average", "Option beats average")}
+                          | {k: st.column_config.NumberColumn(format="±%.1f") for k in ("Plan swing", "Option swing")})
+    st.caption("**Field EO** (effective ownership) is the share of managers who get a player's points, counting a "
+               "captain twice. It comes from ownership, his chance of playing and a guess at captaincy, since FPL "
+               "only publishes that after the deadline. **Yours** is 0 if he's benched or not in your team, 1 if he "
+               "starts and 2 if he's captain. **Swing** is how much he could move you against the field. Below "
+               "zero means you lose ground when he scores big. This is most useful for close calls, when two "
+               "options are about a point apart.")
 
 
 def settings_text(settings: dict | None, name: dict) -> str:
@@ -430,10 +445,10 @@ def save_team_panel(me, plan, players: pd.DataFrame, gw: int, chip: str | None, 
                          settings=settings)
         st.toast(f"Saved as your GW{gw} team. See the My Team tab.")
     shown = myteam.showing_gameweek(live_data()[0])
-    later = f" My Team shows GW{shown} until it's finished, then this one." if shown != gw else ""
+    later = f" My Team shows GW{shown} until it's finished, then switches to this one." if shown != gw else ""
     saved = myteam.saved_plan(season, gw)
     if saved is None:
-        st.caption(f"Nothing saved for GW{gw} yet: My Team will show your GW{gw - 1} team carried over." + later)
+        st.caption(f"You haven't saved a GW{gw} team yet, so My Team shows your GW{gw - 1} team." + later)
         return
     at = datetime.fromisoformat(saved["saved_at"]).astimezone()
     same = (saved["lineup"] == [int(p) for p in xi] and saved["bench"] == [int(p) for p in plan.bench[gw]]
@@ -441,7 +456,7 @@ def save_team_panel(me, plan, players: pd.DataFrame, gw: int, chip: str | None, 
     moves = len(saved["transfers"])
     st.caption(f"Saved {at:%a %d %b %H:%M}: captain {name.get(saved['captain'], saved['captain'])}, "
                + (f"{moves} transfer{'s' if moves != 1 else ''}" if moves else "no transfers")
-               + (". This plan matches it." if same else ". **This plan differs from it**: save again to replace it.")
+               + (". It matches this plan." if same else ". **It's different from this plan.** Save again to replace it.")
                + (f"  \nPlanned with: {settings_text(saved.get('settings'), name)}." if saved.get("settings") else "")
                + later)
 
@@ -529,10 +544,11 @@ def xp_source_note(sources) -> str:
     if sources <= {review.SAVED}:
         return "xP is the forecast saved before each deadline, so it's exactly what this model said at the time."
     if review.SAVED in sources:
-        return ("xP is the forecast saved before each deadline where there is one; the other weeks are rebuilt "
-                "by today's model, which was also trained on them, so those are a little optimistic.")
-    return ("No forecast was saved before this deadline, so xP is rebuilt by today's model, which was also "
-            "trained on this season: a little optimistic.")
+        return ("xP is the forecast saved before each deadline where there is one. For the other weeks it's "
+                "worked out again by today's model. That model has already seen those weeks, so its numbers "
+                "look a little better than they would have at the time.")
+    return ("No forecast was saved before this deadline, so today's model works xP out again. It has already "
+            "seen this season, so the numbers look a little better than they would have at the time.")
 
 
 @st.cache_data(ttl=600)
@@ -642,18 +658,19 @@ def gameweek_panel(data_gw: int) -> None:
     if status["phase"] == "pre-season":
         st.info(f"Season {season} hasn't started yet.")
     elif status["phase"] == "live":
-        st.info(f"**GW{gw} in progress**: {status['played']} of {status['matches']} matches played.")
+        st.info(f"**GW{gw} is on.** {status['played']} of {status['matches']} matches played.")
         if status["last_kickoff"]:
-            st.caption(f"Last match kicks off {status['last_kickoff'].astimezone():%a %d %b %H:%M}. The gameweek "
-                       "finishes when its bonus points are added (~1-2 h after the final whistle), then FPL "
-                       "confirms the data a few hours later.")
+            st.caption(f"The last match kicks off {status['last_kickoff'].astimezone():%a %d %b %H:%M}. Bonus points "
+                       "go on an hour or two after the final whistle, and FPL confirms the data a few hours "
+                       "after that.")
     elif status["phase"] == "checking":
-        st.warning(f"**GW{gw} finished**, FPL is still confirming the data (bonus points, corrections), "
-                   "usually for a few hours. Wait for it before fetching: fetched match data is cached.")
+        st.warning(f"**GW{gw} has finished**, but FPL is still checking bonus points and corrections. This "
+                   "usually takes a few hours. Wait until it's done before fetching, or you'll keep the "
+                   "unchecked numbers.")
     elif data_gw >= gw:
-        st.success(f"**GW{gw} complete** and fetched.")
+        st.success(f"**GW{gw} is done** and you've fetched it.")
     else:
-        st.success(f"**GW{gw} complete**: ready to fetch (steps 1-3 below).")
+        st.success(f"**GW{gw} is done.** Run steps 1-3 below to fetch it.")
 
 
 with st.sidebar:
@@ -665,10 +682,10 @@ with st.sidebar:
     if team_id and team_id != settings.get("team_id"):
         save_settings(team_id=int(team_id))
     secret = st.text_input("Website secret word", value=settings.get("my_team_secret", ""), type="password",
-                           help="Unlocks your players, captain, chip and transfers on the website's My Team page "
-                                "before the deadline. Without it the page shows only the numbers (forecast, likely "
-                                "range, horizon total, what the transfers are worth). Case-sensitive; a few words "
-                                "are safer than one. Takes effect the next time you publish.")
+                           help="Before the deadline, the website's My Team page hides your players, captain, chip and "
+                                "transfers. Visitors only see the numbers. Type this word on the site to see the "
+                                "rest. It's case-sensitive, and a few words are safer than one. Changes apply the "
+                                "next time you publish.")
     if secret.strip() != settings.get("my_team_secret", ""):
         save_settings(my_team_secret=secret.strip())
 
@@ -679,13 +696,13 @@ with st.sidebar:
 
     gameweek_panel(data_gw)
 
-    st.markdown("**Any time before a Gameweek deadline:**")
+    st.markdown("**Any time before a deadline:**")
     if st.button("Refresh live FPL data", width="stretch",
-                 help="Re-downloads today's prices, injury flags, fixtures and your team from the FPL API "
-                      "(otherwise cached for 5-10 min). Nothing is saved and nothing needs retraining."):
+                 help="Gets the latest prices, injury news, fixtures and your team from FPL. The app otherwise "
+                      "holds on to them for 5-10 minutes. Nothing is saved and you don't need to retrain."):
         st.cache_data.clear()
         st.rerun()
-    st.caption(f"Live FPL data last refreshed: **{live_data_at()[2]:%a %d %b %H:%M}**")
+    st.caption(f"Last refreshed: **{live_data_at()[2]:%a %d %b %H:%M}**")
 
     st.divider()
     st.subheader("Data and model")
@@ -694,23 +711,23 @@ with st.sidebar:
                   if default_model_path.exists() else None)
 
     # The order to run them in: results feed the odds (matched to fixtures), and both feed training.
-    st.markdown("**For the start of the Season/After a Gameweek finishes:**")
+    st.markdown("**At the start of the season, and after each gameweek:**")
     st.write(f"Match data up to **GW{data_gw}** (last finished: GW{last_gw})")
     confirmed_gw = max((e["id"] for e in bs["events"] if e["data_checked"]), default=0)
     if data_gw < confirmed_gw:
         st.warning(f"GW{confirmed_gw} is complete. Run steps 1-3 below.")
     elif data_gw < last_gw:
-        st.info(f"GW{last_gw} has finished, but FPL is still confirming its data. Fetch once it's confirmed.")
+        st.info(f"GW{last_gw} has finished, but FPL is still checking its data. Fetch once that's done.")
     elif model_time and config.MATCHES_PATH.stat().st_mtime > default_model_path.stat().st_mtime:
-        st.warning("The data is newer than this model. Run step 3 (Retrain) to use it.")
+        st.warning("You have newer data than the model was trained on. Run step 3 (Retrain) to use it.")
     if st.button("1. Fetch match data", width="stretch",
-                 help="xpfpl fetch (~1 min): rebuilds the training dataset (every player's stats in every "
-                      "finished match, history + this season) and saves it to disk"):
+                 help="Runs xpfpl fetch (about a minute). Downloads every player's stats from every finished "
+                      "match, past seasons and this one, and saves them."):
         if run_cli("fetch"):
             st.cache_data.clear()
     if st.button("2. Fetch betting odds", width="stretch",
-                 help="xpfpl markets: Polymarket odds for every match since 2024-25, "
-                      "saved to disk (a few minutes the first time)"):
+                 help="Runs xpfpl markets. Downloads Polymarket odds for every match since 2024-25. Takes a few "
+                      "minutes the first time, less after that."):
         if run_cli("markets"):
             st.cache_data.clear()
     from xpfpl.data import markets as market_data
@@ -719,7 +736,7 @@ with st.sidebar:
     st.caption(f"Odds last fetched: **{odds_time:%a %d %b %H:%M}**" if odds_time
                else "Odds not fetched yet.")
     if st.button("3. Retrain", width="stretch",
-                 help="xpfpl train (~30 s): refits this model on the match data and odds above"):
+                 help="Runs xpfpl train (about 30 seconds). Retrains the model on the match data and odds."):
         if run_cli("train"):
             st.cache_data.clear()
     st.caption(f"Model (`{config.MODEL}`) trained: **{model_time:%a %d %b %H:%M}**"
@@ -729,8 +746,8 @@ with st.sidebar:
         st.caption("Also trained: " + ", ".join(n for n in trained_models
                                                 if n not in (config.MODEL, "baseline")) or "")
     if st.button("4. Publish the website", width="stretch",
-                 help="xpfpl publish (~1 min): exports the season, your team, the odds and the accuracy "
-                      "reports, builds the site in web/ and pushes it to the gh-pages branch (GitHub Pages)"):
+                 help="Runs xpfpl publish (about a minute). Exports everything the website shows, builds it and "
+                      "pushes it to GitHub Pages."):
         run_cli("publish")
     meta_path = config.SITE_DATA_DIR / "meta.json"
     st.caption(f"Website data exported: **{datetime.fromtimestamp(meta_path.stat().st_mtime):%a %d %b %H:%M}**"
@@ -740,7 +757,7 @@ if not team_id:
     st.info("Enter your FPL team id in the sidebar to get started.")
     st.stop()
 if not config.MATCHES_PATH.exists():
-    st.warning("No match data yet. Run the three steps in the sidebar: **Fetch match data**, "
+    st.warning("There's no match data yet. Run the three steps in the sidebar: **Fetch match data**, "
                "**Fetch betting odds**, then **Retrain**.")
     st.stop()
 
@@ -835,12 +852,13 @@ def show_chip_calendar(calendar: list, gw: int, plan_gws: list[int]) -> None:
     cols = [c for c in table.columns if c.startswith("GW")]
     st.dataframe(table.style.apply(mark, axis=1).format({c: "{:.1f}" for c in cols} | {"Bar": "{:g}"}, na_rep=""),
         hide_index=True, width="stretch")
-    st.caption("Each cell is what the chip adds that GW: captain xP (Triple Captain), bench xP (Bench Boost), "
-               "xP over this squad (Free Hit). Grey = below the bar; green = the planned week. The calendar runs to the "
-               "end of the chips' window (they expire after it, and the second set starts the GW after), so a "
-               "chip with no week above its bar still gets its best week rather than being lost. Weeks marked + "
-               "are past the plan's horizon: judged on the plan's final squad with no more transfers. The Wildcard "
-               "is judged on this week only: its value later depends on the transfers made before it.")
+    st.caption("Each number is how many points the chip would add that week. For Triple Captain that's the "
+               "captain's xP, for Bench Boost the bench's xP, and for Free Hit the gain over your current squad. "
+               "**Bar** is the gain a chip needs before it's worth playing. Grey weeks fall short of it, and the "
+               "green week is when the chip is planned. The calendar runs until the chips expire, so a chip that "
+               "never clears its bar still gets its best week instead of going to waste. Weeks marked + are "
+               "beyond the plan and assume no more transfers. The Wildcard only looks at this week, because "
+               "what it's worth later depends on the transfers you make before then.")
 
 
 def show_chip_verdicts(advice: list, available: dict, gw: int, captain: str, chance: dict,
@@ -866,15 +884,14 @@ def show_chip_verdicts(advice: list, available: dict, gw: int, captain: str, cha
             if v.play:
                 st.button(f"Play {chips.CHIP_NAMES[v.chip]} in GW{gw}", key=f"play_chip_{v.chip}",
                           on_click=use_move, args=([], None, [], v.chip),
-                          help="Sets \"Chip active this GW\" above and re-plans with it; your transfers "
-                               "and Always/Never picks stay as they are.")
+                          help="Turns the chip on above and re-plans. Your transfers and Always/Never picks "
+                               "stay as they are.")
         if calendar:
             show_chip_calendar(calendar, gw, plan_gws)
-        st.caption("This model's call is a simple rule: play a chip once what it adds this GW reaches a set "
-                   "number, unless a later GW of the plan looks better; one chip a GW. "
-                   "The calendar gives each chip the week where it adds the most, one chip a GW: a week that reaches "
-                   "the chip's number, or its best week left if it would otherwise expire unused. "
-                   "\"Chips: the numbers behind the advice\" at the bottom of the page has the details.")
+        st.caption("The rule is simple. Play a chip when it would add enough points this week, unless a later "
+                   "week looks better. You can only play one chip a week. If a chip would otherwise expire unused, "
+                   "it gets its best remaining week. The full numbers are at the bottom of the page under "
+                   "\"Chips: the numbers behind the advice\".")
 
 
 with tab_plan:
@@ -888,36 +905,36 @@ with tab_plan:
         c = st.columns([1, 1, 1.2, 1.2, 1, 1])
         horizon = c[0].slider("Horizon (GWs)", 1, 8, config.HORIZON,
                               help="How many gameweeks ahead to plan for. Each week further out counts "
-                                   "for less (x0.8 per week).\n\n"
-                                   "**3** is the default: it scored best in replays of past seasons, since "
-                                   "forecasts fade fast and later weeks add more noise than signal.\n\n"
+                                   "for a bit less (x0.8 per week).\n\n"
+                                   "**3** is the default. It scored best when replaying past seasons, "
+                                   "because forecasts get much less reliable a few weeks out.\n\n"
                                    "- **1** for a Free Hit week\n"
                                    "- **4-6** when planning a Wildcard\n"
-                                   "- long enough to include a coming blank/double GW or a banked transfer\n\n"
-                                   "Tip: compare 3 with 5. If this week's move is the same, it's robust.")
+                                   "- long enough to reach a blank or double gameweek you're planning for\n\n"
+                                   "Tip: try 3 and then 5. If this week's move doesn't change, you can trust it more.")
         choices = models.trained()
         model = c[1].selectbox("Model", choices,
                                index=choices.index(config.MODEL) if config.MODEL in choices else 0,
                                help="  ".join(f"{n}: {models.DESCRIPTIONS[n]}." for n in choices)
                                + "  Train the others with `xpfpl train --model <name>`.")
         chip_label = c[2].selectbox("Chip active this GW", list(ACTIVE_CHIPS), key="plan_chip",
-                                    help="Chips you've activated aren't visible via the API until the deadline.")
+                                    help="FPL doesn't show a chip you've turned on until the deadline, so set it here.")
         ft_choice = c[3].selectbox("Free transfers", [f"Estimated ({me.free_transfers})", 0, 1, 2, 3, 4, 5])
         bank = c[4].number_input("Bank (£m)", value=float(me.bank), step=0.1, format="%.1f")
         max_hits = c[5].number_input("Max transfer penalties", 0, 5, config.MAX_HITS,
-                                     help=f"Extra transfers allowed beyond your free ones, at -{config.HIT_COST} each.")
+                                     help=f"How many extra transfers you'll allow on top of your free ones. Each costs {config.HIT_COST} points.")
         c = st.columns([1, 1, 2])
         weekly = c[0].checkbox("Plan transfers week by week", value=config.PLAN_TRANSFERS,
-                               help="Plan a squad for every gameweek in the horizon, banking free "
-                                    "transfers as the game does, instead of holding one squad throughout.")
+                               help="Plans transfers for every week of the horizon, saving free transfers "
+                                    "as FPL does. Off means one squad for the whole horizon.")
         value_prices = c[1].checkbox("Value price rises", value=bool(config.PRICE_WEIGHT),
-                                     help="Nudge the optimiser towards players expected to rise in price.")
+                                     help="Leans a little towards players who look likely to rise in price.")
         c = st.columns(2)
         options = sorted(elements.index, key=lambda p: -elements.at[p, "total_points"])
         must_have = c[0].multiselect("Always pick", options, format_func=player_label.get, key="plan_must_have",
-                                     help="Force players into the squad.")
+                                     help="Players the plan must include.")
         banned = c[1].multiselect("Never pick", options, format_func=player_label.get, key="plan_banned",
-                                  help="Injury news, rotation worries, or just a hunch.")
+                                  help="Players the plan must leave out, for injury news, rotation worries or just a hunch.")
         st.form_submit_button("Update plan", type="primary")
 
     active = ACTIVE_CHIPS[chip_label]
@@ -940,7 +957,7 @@ with tab_plan:
     if flagged:
         st.warning("Always pick forces in " + ", ".join(
             f"{players.at[p, 'name']} ({int(players.at[p, 'chance'])}% for GW{gw}: {elements.at[p, 'news']})"
-            for p in flagged) + ". This model has to keep them, so it benches them instead of selling.")
+            for p in flagged) + ". The plan has to keep them, so it benches them instead of selling them.")
         st.button("Clear Always pick / Never pick", on_click=clear_picks, key="clear_flagged_picks")
     picks_failed = False
     try:
@@ -951,7 +968,7 @@ with tab_plan:
         # Impossible picks: say why, and plan without them (not saveable) so the page still works.
         picks_failed = True
         st.error(forced_pick_problem(players, me.squad, must_have, banned, ft, int(max_hits), active)
-                 + " Below is this model's plan without them; it can't be saved until the picks are fixed.")
+                 + " Below is the plan without them. You can't save it until the picks are fixed.")
         st.button("Clear Always pick / Never pick", on_click=clear_picks)
         kwargs = keep
         plan = run_solve(horizon, model, plan_gws, stamp(), **kwargs, **settings_now)
@@ -972,15 +989,15 @@ with tab_plan:
     m[0].metric("Transfers", len(plan.transfers_in))
     m[1].metric("Transfer penalties", f"-{config.HIT_COST * plan.hits}" if plan.hits else "0")
     m[2].metric(f"xP gain vs no transfers ({len(plan_gws)} GW)", f"{gain:+.2f}",
-                help="The whole plan, including the transfers pencilled in for later weeks, "
-                     "against keeping this squad and never transferring again.")
+                help="How many more points the plan expects than keeping this squad with no more transfers. "
+                     "Includes any transfers pencilled in for later weeks.")
     m[3].metric(f"GW{gw} xP", f"{plan.xp[gw]:.2f}")
     m[4].metric("Bank after", f"£{plan.budget_left:.1f}m")
     if active:
         st.info(f"{chip_label} active for GW{gw}. "
-                + ("Unlimited free transfers, planned from your squad at the last deadline. Transfers you've "
-                   "already made don't show until the deadline, so compare them with the list below."
-                   if active in ("wildcard", "freehit") else "The captain/bench choices below account for it."))
+                + ("Transfers are free this week. The plan starts from your squad at the last deadline, because "
+                   "FPL doesn't show transfers you've made until the deadline. Check yours against the list below."
+                   if active in ("wildcard", "freehit") else "The captain and bench below take it into account."))
     else:
         show_chip_verdicts(advice, available, gw, players.at[plan.captains[gw], "name"], chance, calendar, plan_gws)
 
@@ -1001,11 +1018,11 @@ with tab_plan:
                            "Out xP": st.column_config.NumberColumn(format=POINTS),
                            "In xP": st.column_config.NumberColumn(format=POINTS)})
     else:
-        st.success("No transfers: roll the free transfer." if not active else "Keep the current squad.")
+        st.success("No transfer this week. Save it for later." if not active else "Keep the current squad.")
 
     if plan.future_transfers:
-        st.markdown("**Planned for the following weeks** (a route, not a commitment - it is re-planned "
-                    "every week from fresh predictions)")
+        st.markdown("**Pencilled in for later weeks**")
+        st.caption("Just a rough route. The plan starts again every week with new forecasts.")
         st.dataframe(pd.DataFrame([{
             "GW": g,
             "Out": ", ".join(players.at[p, "name"] for p in moves["out"]),
@@ -1023,15 +1040,15 @@ with tab_plan:
     view_gw = st.segmented_control("Show team for", [f"GW{g}" for g in plan_gws], default=f"GW{gw}")
     view_gw = int((view_gw or f"GW{gw}")[2:])
     st.caption(f"Formation {plan.formation(players, view_gw)} · XI xP {plan.xp[view_gw]:.2f} "
-               f"(captain counted twice) · bench xP {plan.bench_xp[view_gw]:.2f}. Name in club colours, "
-               "fixture shaded by FPL difficulty (darker is harder), orange/red badge = chance of playing, "
-               "yellow line = the club's cup or European match that week (UK day). "
+               f"(captain counted twice) · bench xP {plan.bench_xp[view_gw]:.2f}. Darker fixtures are harder. "
+               "An orange or red badge is the player's chance of playing. A yellow line means his club plays "
+               "a cup or European match that week. "
                + ("Later weeks use that week's planned squad." if plan.future_transfers
                   else "Later weeks assume the same squad."))
     show_pitch(players, plan, view_gw, labels, fixture_difficulty(fx, gameweeks),
                midweek_badges(season, tuple(gameweeks)))
     if picks_failed:
-        st.caption(f"**Save as my GW{gw} team** is hidden: fix Always pick / Never pick first (see above).")
+        st.caption(f"Fix Always pick / Never pick above to be able to save this as your GW{gw} team.")
     else:
         save_team_panel(me, plan, players, gw, active, season, model, settings={
             "horizon": int(horizon), "model": model, "chip": active, "free_transfers": int(ft),
@@ -1040,8 +1057,7 @@ with tab_plan:
             "must_have": [int(p) for p in must_have], "banned": [int(p) for p in banned]})
 
     if draws is None:
-        st.caption("No Monte Carlo for this forecast (config.SIM_RUNS is 0, or the saved simulations come "
-                   "from another run): re-run `xpfpl predict` to see the ranges.")
+        st.caption("There are no simulations for this forecast yet. Run `xpfpl predict` again to see the ranges.")
     else:
         chip_gw = {"triple_captain_gw": gw} if active == "3xc" else {"bench_boost_gw": gw} if active == "bboost" else {}
         odds = [] if active in ("wildcard", "freehit") else run_transfer_odds(
@@ -1071,32 +1087,30 @@ with tab_plan:
 
     if active:
         st.markdown("**Chips**")
-        st.write(f"{chip_label} is active, so no other chip can be played in GW{gw}.")
+        st.write(f"{chip_label} is on, so you can't play another chip in GW{gw}.")
     elif available:
         with st.expander("Chips: the numbers behind the advice"):
             st.dataframe(pd.DataFrame([{
-                "Chip": chips.CHIP_NAMES[a.chip], "Advice": "PLAY" if a.recommended else "save",
-                "Extra xP this GW": a.gain, "Plays from": a.threshold,
-                "Chance it reaches that (simulated)": chance.get(a.chip, {}).get("p_clear"),
-                "Chance this GW beats later ones (simulated)": chance.get(a.chip, {}).get("p_beats_later"),
+                "Chip": chips.CHIP_NAMES[a.chip], "Advice": "Play" if a.recommended else "Save",
+                "Extra xP this GW": a.gain, "Bar": a.threshold,
+                "Chance it clears the bar": chance.get(a.chip, {}).get("p_clear"),
+                "Chance this week is best": chance.get(a.chip, {}).get("p_beats_later"),
                 "Expires": f"after GW{available[a.chip]['stop_event']}",
             } for a in advice]), hide_index=True, width="stretch",
                 column_config={"Extra xP this GW": st.column_config.NumberColumn(format=POINTS),
-                               "Plays from": st.column_config.NumberColumn(format=POINTS),
-                               "Chance it reaches that (simulated)": st.column_config.NumberColumn(format=PERCENT),
-                               "Chance this GW beats later ones (simulated)":
-                                   st.column_config.NumberColumn(format=PERCENT)})
+                               "Bar": st.column_config.NumberColumn(format=POINTS),
+                               "Chance it clears the bar": st.column_config.NumberColumn(format=PERCENT),
+                               "Chance this week is best": st.column_config.NumberColumn(format=PERCENT)})
             st.caption(
-                "**Extra xP this GW**: what the chip adds: the captain's xP once more (Triple Captain), the "
-                "bench's xP (Bench Boost), or the best one-week / whole-horizon squad's xP over this plan "
-                "(Free Hit / Wildcard). **Plays from**: this model plays a chip once its extra xP reaches this "
-                "number, unless a later GW of the plan looks better. The numbers were chosen by replaying past "
-                "seasons (`xpfpl tune`, config.py), and their gains were within the noise, so treat a near miss "
-                "either way as a judgement call. The Wildcard's extra may be overstated: it is compared with "
-                "keeping your squad for the whole horizon. **Simulated** (Triple Captain and Bench Boost "
-                "only): how often the chip's extra points reach the number, and how often this GW beats every "
-                f"later GW of the plan. The plan covers GW{plan_gws[0]}-{plan_gws[-1]} only; the double and "
-                "blank check in the advice above looks at FPL's fixture list up to the chip's expiry.")
+                "**Extra xP this GW** is what the chip would add: the captain's xP again for Triple Captain, the "
+                "bench's xP for Bench Boost, and the gain from a fresh squad for Free Hit and Wildcard. "
+                "**Bar** is the gain needed before the advice says play. The bars came from replaying past "
+                "seasons, and the difference between good settings was small, so a near miss either way is a "
+                "judgement call. The Wildcard's gain may look bigger than it is, because it's compared with never "
+                "making another transfer. The two chance columns (Triple Captain and Bench Boost only) come from "
+                "the simulations: how often the chip clears its bar, and how often this week beats every later "
+                f"week of the plan. The plan only covers GW{plan_gws[0]}-{plan_gws[-1]}, but the double and blank "
+                "check above looks at every fixture until the chip expires.")
 
 
 # ---------------------------------------------------------------- my team
@@ -1109,9 +1123,9 @@ with tab_myteam:
     if show_gw is None:
         st.info("The season is over.")
     elif found is None:
-        st.info(f"No forecast saved for GW{show_gw} yet: open **Plan Ahead** (or run `xpfpl predict`) first.")
+        st.info(f"There's no GW{show_gw} forecast yet. Open **Plan Ahead** or run `xpfpl predict` first.")
     elif team is None:
-        st.info(f"No team for GW{show_gw} yet. Pick one in **Plan Ahead** and press **Save as my GW{show_gw} team**.")
+        st.info(f"You haven't picked a GW{show_gw} team yet. Pick one in **Plan Ahead** and press **Save as my GW{show_gw} team**.")
     else:
         players, gameweeks, _, _ = found
         out = team_outlook(team, season, show_gw, config.MODEL, file_stamp(forecast_file))
@@ -1126,39 +1140,39 @@ with tab_myteam:
                        + (f"Transfers: {moves}" + (f" (-{config.HIT_COST * team['hits']})" if team["hits"] else "")
                           + ". " if moves else "No transfers. ")
                        + (f"Chip: {chips.CHIP_NAMES[team['chip']]}. " if team["chip"] else "")
-                       + "Save again there to replace it."
+                       + "Save again in Plan Ahead to replace it."
                        + (f"  \nPlanned with: {settings_text(team.get('settings'), name)}." if team.get("settings") else ""))
         elif team["source"] == "locked":
             moves = ", ".join(f"{name.get(t['out'])} -> {name.get(t['in'])}" for t in team["transfers"])
-            st.info(f"GW{show_gw}'s deadline has passed, so this is the team locked into FPL"
+            st.info(f"The GW{show_gw} deadline has passed, so this is the team you have in FPL"
                     + (f" (transfers: {moves}" + (f", -{config.HIT_COST * team['hits']}" if team["hits"] else "") + ")"
                        if moves else "")
                     + (f", with {chips.CHIP_NAMES[team['chip']]}" if team["chip"] else "")
-                    + f", and the forecast saved before it. It stays until FPL marks GW{show_gw} finished, then "
+                    + f". The forecast is the one saved before the deadline. Once GW{show_gw} has finished, this "
                     f"moves on to GW{show_gw + 1}.")
         else:
-            st.info(f"No team saved for GW{show_gw} yet, so this is your GW{show_gw - 1} team carried over: same XI, "
-                    f"captain and bench, no transfers. Pick one in **Plan Ahead** and press "
+            st.info(f"You haven't saved a GW{show_gw} team yet, so this is your GW{show_gw - 1} team with no "
+                    f"changes. To change it, pick a team in **Plan Ahead** and press "
                     f"**Save as my GW{show_gw} team**.")
 
         m = st.columns(5)
-        m[0].metric(f"GW{show_gw} xP", f"{first['xp']:.2f}", help="The XI's expected points, captain doubled "
-                    "(tripled with Triple Captain, bench included with Bench Boost), before transfer penalties.")
+        m[0].metric(f"GW{show_gw} xP", f"{first['xp']:.2f}", help="Expected points for your starting XI, with the captain counted twice (three times with "
+                    "Triple Captain, and the bench added with Bench Boost). Transfer hits aren't taken off.")
         if first["points"]:
             q = first["points"]
-            m[1].metric("Likely range", f"{q['p10']:.0f}-{q['p90']:.0f}", help="The middle 80% of simulated scores: "
-                        "one week in ten below the first number, one in ten above the second.")
+            m[1].metric("Likely range", f"{q['p10']:.0f}-{q['p90']:.0f}", help="8 weeks in 10 land in this range. "
+                        "One in ten goes lower and one in ten goes higher.")
             m[2].metric("Median", f"{q['p50']:.0f}")
             m[3].metric(f"Chance of {first['target']}+", f"{first['p_target']:.0%}")
         m[4].metric(f"{span} xP" if len(gameweeks) > 1 else "xP after penalties", f"{out['total']['xp']:.2f}",
-                    help="Every week of the horizon added up, after transfer penalties. Later weeks keep the "
-                         "same 15 with their best XI and captain each week.")
+                    help="All the weeks added up, minus any transfer hits. Later weeks keep the same 15 players "
+                         "and pick the best XI and captain each week.")
         if out["against"]:
             a = out["against"]
-            st.markdown(f"**The transfers**: {a['xp']:+.2f} xP over {span} after penalties, against keeping your "
-                        f"GW{show_gw - 1} squad (its best XI and captain each week)"
-                        + (f"; ahead in {a['p_better']:.0%} of the same simulated weeks (middle 80%: "
-                           f"{a['p10']:+.0f} to {a['p90']:+.0f})." if "p_better" in a else "."))
+            st.markdown(f"**Your transfers** are worth {a['xp']:+.2f} xP over {span} after hits, compared with "
+                        f"keeping your GW{show_gw - 1} squad"
+                        + (f". They come out ahead in {a['p_better']:.0%} of simulations (8 in 10 land between "
+                           f"{a['p10']:+.0f} and {a['p90']:+.0f})." if "p_better" in a else "."))
         show_field(out.get("field"), players)
 
         view = st.segmented_control("Show team for", [f"GW{g}" for g in gameweeks], default=f"GW{show_gw}",
@@ -1167,18 +1181,17 @@ with tab_myteam:
         w = weeks[view]
         shape = "-".join(str(sum(players.at[p, "position"] == k for p in w["lineup"])) for k in (2, 3, 4))
         st.caption(f"Formation {shape} · xP {w['xp']:.2f} · bench xP {w['bench_xp']:.2f}. "
-                   + ({"saved": "As saved.", "locked": "As locked in.", "carried": "As played last week."}[team["source"]]
+                   + ({"saved": "As you saved it.", "locked": "As it is in FPL.", "carried": "Same as last week."}[team["source"]]
                       if view == show_gw else
-                      f"The same 15{' (the squad before the Free Hit)' if team['chip'] == 'freehit' else ''}, "
-                      "with their best XI, bench order and captain for this week."))
+                      f"The same 15 players{' (your squad from before the Free Hit)' if team['chip'] == 'freehit' else ''}, "
+                      "with the best XI, bench order and captain for this week."))
         show_pitch(players, SimpleNamespace(lineups={view: w["lineup"]}, bench={view: w["bench"]},
                                             captains={view: w["captain"]}, vice_captains={view: w["vice"]}),
                    view, fixture_labels(bs, fx, gameweeks), fixture_difficulty(fx, gameweeks),
                    midweek_badges(season, tuple(gameweeks)))
 
         if out["sims"] is None:
-            st.caption("No Monte Carlo for this forecast (config.SIM_RUNS is 0, or the saved simulations come "
-                       "from another run): re-run `xpfpl predict` to see the ranges.")
+            st.caption("There are no simulations for this forecast yet. Run `xpfpl predict` again to see the ranges.")
         else:
             st.markdown(f"**How it could go** ({out['sims']:,} simulated gameweeks)")
             c = st.columns(2)
@@ -1186,7 +1199,7 @@ with tab_myteam:
                 c[0].altair_chart(spread_chart(w["points"], w["xp"], f"Simulated GW{view} points"), width="stretch")
             if out["total"]["points"] and len(gameweeks) > 1:
                 c[1].altair_chart(spread_chart(out["total"]["points"], out["total"]["xp"],
-                                               f"Simulated {span} total, after penalties"), width="stretch")
+                                               f"Simulated {span} total, after hits"), width="stretch")
             st.dataframe(pd.DataFrame([{
                 "GW": r["gw"], "xP": r["xp"],
                 "Likely range": f"{r['points']['p10']:.0f}-{r['points']['p90']:.0f}" if r["points"] else "-",
@@ -1196,9 +1209,9 @@ with tab_myteam:
             } for r in out["weeks"]]), hide_index=True, width="stretch",
                 column_config={**{k: st.column_config.NumberColumn(format=POINTS) for k in ("xP", "Average", "Bench xP")},
                                "Median": st.column_config.NumberColumn(format="%.0f")})
-            st.caption("Orange: the xP. Each simulated week plays the auto-subs, the vice-captain and the chip, so "
-                       "the average sits a little above the xP. Weekly scores are before transfer penalties; the "
-                       "total is after.")
+            st.caption("The orange line is the xP. The simulations also count auto-subs, the vice-captain and any "
+                       "chip, so the average is usually a bit above it. Weekly scores don't take off transfer hits, "
+                       "but the total does.")
             if out["captains"]:
                 cap = pd.DataFrame(out["captains"])
                 st.markdown(f"**Captain options, GW{show_gw}**")
@@ -1211,8 +1224,8 @@ with tab_myteam:
                     column_config={"Average": st.column_config.NumberColumn(format=POINTS),
                                    **{k: st.column_config.NumberColumn(format=PERCENT)
                                       for k in ("10+", "2 or fewer", "Best pick")}})
-                st.caption("His own points, before the armband. Best pick: how often he outscores every other "
-                           "option in the same simulated week.")
+                st.caption("Points are the player's own, before doubling for the captaincy. **Best pick** is how "
+                           "often he outscores everyone else on the list.")
 
         st.markdown("**The squad**")
         squad = out["players"].set_index("element")
@@ -1235,11 +1248,11 @@ with tab_myteam:
                                        for c in grid.columns if c.endswith(("10+", "2 or fewer", "plays"))},
                                     **{c: st.column_config.NumberColumn(format="%.0f")
                                        for c in grid.columns if c.endswith(("low", "high"))}})
-        st.caption(f"GW{show_gw} low/high: the 10th and 90th percentile of his simulated points. xP: the "
-                   f"`{config.MODEL}` forecast saved for GW{show_gw} (the last one before the deadline, once it has "
-                   "passed), whatever Plan Ahead is set to, so it matches the website. Once FPL marks the gameweek "
-                   "finished this tab moves on to the next one; how the week went is in **Gameweek Review** and "
-                   "**My Season**.")
+        st.caption(f"**Low** and **high**: he scores below the low number one week in ten, and above the high "
+                   f"number one week in ten. xP is the saved `{config.MODEL}` forecast for GW{show_gw}, whatever "
+                   "Plan Ahead is set to, so it matches the website. After the deadline it's the last forecast "
+                   "made before it. When the gameweek finishes this tab moves on to the next one. To look back "
+                   "at how it went, see **Gameweek Review** and **My Season**.")
 
 
 # ---------------------------------------------------------------- gameweek review
@@ -1268,12 +1281,12 @@ with tab_review:
             forecast = review.team_forecast(picks, xp)
             f = st.columns(3)
             f[0].metric("Forecast for your team", f"{forecast:.1f}",
-                        help="This model's xP for your XI as picked: captain doubled (tripled with Triple Captain), "
-                             "bench counted only with Bench Boost")
-            f[1].metric("Scored", net, help="Points before transfer penalties, auto-subs included")
+                        help="This model's xP for the XI you picked, with the captain counted twice (three times with "
+                             "Triple Captain). The bench only counts with Bench Boost.")
+            f[1].metric("Scored", net, help="Your points including auto-subs, before transfer hits.")
             f[2].metric("Scored − forecast", f"{net - forecast:+.1f}")
-        st.markdown(f"**Hindsight:** the best XI and captain from the same 15 players would have scored "
-                    f"**{best:.0f}**, against your {net} before transfer penalties (**{best - net:.0f}** left on the table).")
+        st.markdown(f"**With hindsight**, the best XI and captain from your 15 would have scored **{best:.0f}**. "
+                    f"You scored {net} before hits, so you left **{best - net:.0f}** on the table.")
         best_xi, best_cap = set(best_plan.lineups[rgw]), best_plan.captains[rgw]
         your_xi = set(picks.index[picks["multiplier"] > 0])
         your_cap = picks.index[picks["is_captain"]][0]
@@ -1314,8 +1327,9 @@ with tab_review:
                                     "Points - xP": st.column_config.NumberColumn(format="%+.2f"),
                                     **{c: st.column_config.NumberColumn(format="%d")
                                        for c in ("Mins", "Midweek", "Points", "Counted")}})
-        st.caption(f"{xp_source_note([xp_source] if xp_source else [])} Model: {model}. Midweek: minutes "
-                   "in the club's cup or European match before this gameweek (empty if the club had none).")
+        st.caption(f"{xp_source_note([xp_source] if xp_source else [])} Model: {model}. **Midweek** is the "
+                   "minutes he played in a cup or European match before this gameweek. It's empty if his club "
+                   "didn't play one.")
 
         results = midweek_results(season, rgw)
         if len(results):
@@ -1347,8 +1361,8 @@ with tab_review:
         played_xp = played_xp[played_xp["minutes"] > 0]
         if len(played_xp):
             err = played_xp["xP"] - played_xp["points"]
-            st.caption(f"Model accuracy in GW{rgw} over {len(played_xp)} players who played: "
-                       f"MAE {err.abs().mean():.2f}, RMSE {(err ** 2).mean() ** 0.5:.2f} points.")
+            st.caption(f"How close the forecasts were in GW{rgw}, over the {len(played_xp)} players who played: "
+                       f"off by {err.abs().mean():.2f} points on average (MAE), RMSE {(err ** 2).mean() ** 0.5:.2f}.")
 
         st.divider()
         match_view.render(season, rgw, bs, fx, xp)
@@ -1405,8 +1419,8 @@ with tab_season:
             st.markdown("**Forecast against points scored**")
             f = st.columns(3)
             f[0].metric("Forecast, all season", f"{compared['forecast'].sum():.0f}",
-                        help=f"{len(compared)} gameweeks: this model's xP for your team as picked each week")
-            f[1].metric("Scored", f"{compared['scored'].sum():.0f}", help="Before transfer penalties")
+                        help=f"This model's xP for the team you picked, added up over {len(compared)} gameweeks.")
+            f[1].metric("Scored", f"{compared['scored'].sum():.0f}", help="Before transfer hits.")
             f[2].metric("Scored − forecast", f"{compared['vs_forecast'].sum():+.0f}",
                         f"{compared['vs_forecast'].mean():+.1f} a gameweek", delta_color="off")
             long = pd.concat([compared.assign(series="Scored", value=compared["scored"]),
@@ -1420,8 +1434,9 @@ with tab_season:
                          alt.Tooltip("scored:Q", title="Scored"), alt.Tooltip("vs_forecast:Q", title="Scored − forecast",
                                                                               format="+.1f")])
             st.altair_chart(chart, width="stretch")
-            st.caption("Forecast: this model's xP for your XI as you picked it, captain doubled (tripled with Triple "
-                       "Captain), bench only with Bench Boost. Scored: your points before transfer penalties. "
+            st.caption("**Forecast** is this model's xP for the XI you picked, with the captain counted twice (three "
+                       "times with Triple Captain) and the bench only with Bench Boost. **Scored** is your points "
+                       "before transfer hits. "
                        + xp_source_note(compared["source"]))
 
         st.dataframe(hist[["event", "points", "forecast", "vs_forecast", "average", "rank", "overall_rank",
@@ -1429,12 +1444,12 @@ with tab_season:
             bank=hist["bank"] / 10, value=hist["value"] / 10).rename(columns={
                 "event": "GW", "points": "Points", "forecast": "Forecast", "vs_forecast": "vs forecast",
                 "average": "GW avg", "rank": "GW rank",
-                "overall_rank": "Overall rank", "event_transfers": "Transfers", "event_transfers_cost": "Penalty",
+                "overall_rank": "Overall rank", "event_transfers": "Transfers", "event_transfers_cost": "Hits",
                 "points_on_bench": "Bench pts", "bank": "Bank £m", "value": "Value £m"}),
             hide_index=True, width="stretch",
             column_config={"Forecast": st.column_config.NumberColumn(format="%.1f"),
                            "vs forecast": st.column_config.NumberColumn(format="%+.1f",
-                                                                        help="Points before penalties minus the forecast")})
+                                                                        help="Points before hits, minus the forecast.")})
 
         c1, c2 = st.columns(2)
         with c1:
@@ -1447,7 +1462,7 @@ with tab_season:
                              "Window": f"GW{w['start_event']}-{w['stop_event']}",
                              "Status": f"Used GW{when}" if when else "Available"})
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-            st.caption("A chip activated for the upcoming GW shows here only after the deadline.")
+            st.caption("FPL only shows a chip you've turned on for the next gameweek after the deadline.")
         with c2:
             st.markdown("**Transfers**")
             if transfers:
@@ -1471,7 +1486,7 @@ with tab_players:
     team_f = c[1].multiselect("Team", sorted(team_short.values()))
     max_price = c[2].slider("Max price", 3.5, 16.0, 16.0, 0.5)
     search = c[3].text_input("Search name")
-    avail_only = c[4].checkbox("Fit only", value=True, help="Hide flagged or departed players")
+    avail_only = c[4].checkbox("Fit only", value=True, help="Hide players who are injured, doubtful or have left.")
 
     table = players.copy()
     table["Pos"] = table["position"].map(config.POSITIONS)
@@ -1522,19 +1537,19 @@ with tab_players:
                        "Availability %": st.column_config.NumberColumn(format=DECIMAL),
                        "Scorer odds %": st.column_config.NumberColumn(format=DECIMAL),
                        "10+": st.column_config.NumberColumn(
-                           format=PERCENT, help=f"Chance of 10+ points in GW{gameweeks[0]} (Monte Carlo)"),
+                           format=PERCENT, help=f"Chance he scores 10 or more in GW{gameweeks[0]}."),
                        "2 or fewer": st.column_config.NumberColumn(
-                           format=PERCENT, help=f"Chance of 2 points or fewer in GW{gameweeks[0]}, not playing included"),
+                           format=PERCENT, help=f"Chance he scores 2 or fewer in GW{gameweeks[0]}, including not playing."),
                        f"GW{gameweeks[0]} range": st.column_config.TextColumn(
-                           help="The middle 80% of his simulated GW points (10th to 90th percentile)"),
+                           help="He scores in this range 8 weeks in 10."),
                        "£m": st.column_config.NumberColumn(format="%.1f")})
-    st.caption(f"{len(shown)} players · xP is per gameweek, scaled by FPL's injury flag "
-               "(assumes +25% recovery per week) and summed over double gameweeks. 'Market says: Likely out' means "
-               "the betting market prices him at 6% or less to score next gameweek, which almost always means "
-               "he's been ruled out; that week's xP is cut to 10%. 'Midweek': his club played a cup or European "
-               "match before the next gameweek, and his xP was multiplied by what his own minutes in it have meant "
-               "(see the Guide's glossary). Range, 10+ and 2 or fewer: from playing the gameweek thousands of "
-               "times (the Guide's 'What could happen?').")
+    st.caption(f"{len(shown)} players. xP is per gameweek. It takes FPL's injury flags into account and adds "
+               "both matches together in a double gameweek. **Market says: Likely out** means the betting market "
+               "gives him 6% or less to score. That nearly always means he's been ruled out, so his xP for the "
+               "week is cut to a tenth. **Midweek** means his club played a cup or European match before the "
+               "next gameweek, and his xP has been adjusted for how many minutes he played in it (see the Guide's "
+               "glossary). **Range**, **10+** and **2 or fewer** come from simulating the gameweek thousands of "
+               "times.")
 
     st.markdown("**A player's season: forecast against points**")
     season_rows = load_matches()
@@ -1571,7 +1586,7 @@ with tab_players:
                                                                                       filled=True)).encode(
             y="xp:Q", tooltip=[alt.Tooltip("gw:O", title="GW"), alt.Tooltip("xp:Q", title="xP", format=".2f")])
         st.altair_chart(bars + line, width="stretch")
-        st.caption("Bars: points scored. Orange: this model's xP for that gameweek. "
+        st.caption("Bars are the points he scored, and the orange line is this model's xP for each week. "
                    + xp_source_note(xp_all.loc[xp_all["gw"].isin(known["gw"]), "source"].unique()))
         profile_view.render(season, chosen, bs, players[f"xp_{gameweeks[0]}"] if len(players) else pd.Series(dtype=float))
 
@@ -1598,9 +1613,9 @@ with tab_players:
         return [f"background-color: {FDR_BG.get(round(d), '#f0efec')}; color: {FDR_FG.get(round(d), '#0b0b0b')}"
                 for d in difficulty[col.name]]
 
-    st.caption("FPL fixture difficulty. [UCL Tue] and the like: the club's cup or European match in the week "
-               "before that gameweek (UCL Champions League, UEL Europa League, UECL Conference League, EFL EFL Cup; "
-               "days in UK time).")
+    st.caption("Colours are FPL's fixture difficulty. A tag like [UCL Tue] means the club plays a cup or European "
+               "match earlier that week (UCL Champions League, UEL Europa League, UECL Conference League, EFL "
+               "League Cup). Days are UK time.")
     legend = st.columns(5)
     for difficulty_level, slot in enumerate(legend, start=1):
         slot.markdown(

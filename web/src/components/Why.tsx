@@ -152,7 +152,7 @@ export function WhyProjection({ player, forecast, gw, gameweeks }: {
 
       {forecast?.pts_p90 != null && (
         <div className="why-tiles">
-          <Tile label="1 GW range" value={band(forecast.pts_p10, forecast.pts_p90)} note="the middle 80% of simulated weeks" />
+          <Tile label="1 GW range" value={band(forecast.pts_p10, forecast.pts_p90)} note="where he lands 8 weeks in 10" />
           {forecast.total_p90 != null && n > 1 && <>
             <Tile label={`${n} GW floor`} value={dec(forecast.total_p10, 0)} note={`1 in 10 simulated runs of GW${gw}–${gameweeks![n - 1]} end below this`} />
             <Tile label={`${n} GW median`} value={dec(forecast.total_p50, 0)} note="the middle outcome" />
@@ -253,9 +253,9 @@ export function WhyProjection({ player, forecast, gw, gameweeks }: {
       </Group>
 
       <p className="note">
-        <Club id={player.team} /> {POSITIONS[player.element_type]}. These are the things this model weighs up; the xP comes from
-        this model as a whole, so they don't add up to it. Managers buying and selling before the deadline are its strongest
-        single input (<a href="#about/report">technical report</a>).
+        <Club id={player.team} /> {POSITIONS[player.element_type]}. These are the things this model weighs up. They don't add
+        up to the xP, because the model combines them in its own way. How many managers are buying or selling him before the
+        deadline matters most of all (<a href="#about/report">technical report</a>).
       </p>
     </div>
   );

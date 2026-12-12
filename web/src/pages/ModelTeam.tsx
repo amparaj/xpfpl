@@ -97,7 +97,7 @@ export default function ModelTeamPage() {
     { key: "range", label: "Likely range", numeric: true, value: (w) => w.simulation?.points.p90 ?? null,
       render: (w) => !w.simulation ? "–"
         : <span className={inside(w) ? "good" : "bad"}>{band(w.simulation.points.p10, w.simulation.points.p90)}</span>,
-      title: "The middle 80% of this model's team's simulated scores before the deadline (Monte Carlo): green if the score landed inside" },
+      title: "Where the team's score was expected to land 8 weeks in 10, simulated before the deadline. Green if it did." },
     { key: "avg", label: "FPL average", numeric: true, value: (w) => w.average },
     { key: "vs", label: "vs average", numeric: true, value: (w) => (w.average === null ? null : (w.points ?? 0) - w.average),
       render: (w) => (w.average === null ? "–" : <span className={(w.points ?? 0) >= w.average ? "good" : "bad"}>{signed((w.points ?? 0) - w.average, 0)}</span>) },
@@ -136,7 +136,7 @@ export default function ModelTeamPage() {
           ...(forecastWeeks.length ? [{ label: "Against the forecast", value: signed(forecastScored - forecastTotal, 0),
             note: `forecast ${int(forecastTotal)}, scored ${int(forecastScored)} before transfer hits (${forecastWeeks.length} GWs)` }] : []),
           ...(simulated.length ? [{ label: "Inside the likely range", value: `${landed} of ${simulated.length}`,
-            note: "weeks whose score landed in the simulated middle 80% (about 4 in 5 should)" }] : []),
+            note: "weeks where the score landed in the likely range (about 4 in 5 should)" }] : []),
         ]} />
       )}
 
@@ -199,28 +199,28 @@ export default function ModelTeamPage() {
         <div className="card">
           <h3 style={{ marginTop: 0 }}>How GW{week.gw} could go for this model's team</h3>
           <p style={{ marginTop: 0 }}>
-            Played {week.simulation.sims.toLocaleString()} times before the deadline, this model's team scored{" "}
-            <strong>{band(week.simulation.points.p10, week.simulation.points.p90)}</strong> in the middle 80% of simulated weeks
-            (median {Math.round(week.simulation.points.p50)}, average {pts(week.simulation.points.mean)} with auto-subs and the vice-captain).
-            {played && week.gross !== undefined && <> It scored <strong>{week.gross}</strong> before transfer hits: {inside(week)
-              ? "inside that range." : week.gross > week.simulation.points.p90 ? "above it, a one-in-ten week." : "below it, a one-in-ten week."}</>}
+            Simulated {week.simulation.sims.toLocaleString()} times before the deadline, this model's team scored{" "}
+            <strong>{band(week.simulation.points.p10, week.simulation.points.p90)}</strong> in 8 weeks out of 10
+            (median {Math.round(week.simulation.points.p50)}, average {pts(week.simulation.points.mean)} counting auto-subs and the vice-captain).
+            {played && week.gross !== undefined && <> It actually scored <strong>{week.gross}</strong> before transfer hits, {inside(week)
+              ? "inside that range." : week.gross > week.simulation.points.p90 ? "above it, which happens one week in ten." : "below it, which happens one week in ten."}</>}
           </p>
           <ScoreChart spread={week.simulation.points} forecast={week.forecast ?? week.xp} actual={played ? week.gross : null} gw={week.gw} />
           <h4>Captain options</h4>
           <CaptainOddsTable sim={week.simulation} captain={week.captain} />
           <p className="note">
-            Each option's own points in the simulations (before the armband). Best pick: how often he outscored every other
-            option in the same simulated week. The captain is still the highest xP; these odds show how close the call was.
+            Points are the player's own, before doubling for the captaincy. <strong>Best pick</strong> is how often he outscored
+            everyone else on the list. The captain is still the highest xP. These odds show how close the call was.
           </p>
           {Object.keys(week.simulation.chips).length > 0 && <>
             <h4>Chips</h4>
             <ChipOddsList chips={week.simulation.chips} />
           </>}
           <p className="note">
-            Each simulated week draws the goals in every fixture, who plays, goals, assists, clean sheets, bonus and cards, with
-            each player's average matched to his xP. See <a href="#about">About</a> for how, and <a href="#accuracy">Model
-            Accuracy</a> for how often the simulated chances came true. By design, one week in ten falls below the range
-            and one in ten above it.
+            Each simulated week plays out every match: who plays, who scores and assists, clean sheets, bonus and cards. Over
+            all the simulations, each player averages his xP. <a href="#about">About</a> explains how it works, and{" "}
+            <a href="#accuracy">This Model's Accuracy</a> shows how often the simulated chances came true. One week in ten
+            should land below the range, and one in ten above it.
           </p>
         </div>
       )}
@@ -247,11 +247,11 @@ export default function ModelTeamPage() {
             </dd>
             <dt>Likely range</dt>
             <dd>
-              The middle 80% of this model's team's scores when the week was simulated thousands of times before the deadline (Monte
-              Carlo). About four weeks in five should land inside it; green if this one did.
+              Before the deadline the week was simulated thousands of times. The team scored inside this range in 8 of every 10
+              simulations, so about four real weeks in five should land inside it. It's green when it did.
             </dd>
             <dt>Carried over</dt>
-            <dd>No decision was saved before the deadline, so the previous week's team played on and a free transfer was banked.</dd>
+            <dd>No team was picked before the deadline, so last week's team played again and the free transfer was saved.</dd>
           </dl>
         </>
       )}

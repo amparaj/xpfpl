@@ -48,209 +48,200 @@ def _midweek_factors() -> str:
 
 GLOSSARY = [
     ("xP (expected points)",
-     "This model's prediction of how many FPL points a player will score in a gameweek. It's an "
-     "average over many possible outcomes, so a 5.0 xP player might blank or haul. Double gameweeks "
-     "add both fixtures; blank gameweeks are 0."),
+     "How many FPL points this model expects a player to score in a gameweek. It's an average over "
+     "everything that could happen, so a 5.0 xP player might still blank or haul. In a double gameweek "
+     "both matches are added together, and in a blank gameweek it's 0."),
     ("MLP (model: mlp)",
-     "Multi-layer perceptron, the simplest kind of neural network. It takes "
-     f"{len(FEATURES)} numbers about a player and fixture and passes them through two layers of learned "
-     "weights (128 then 64 units) to produce one number: expected points. It learns those weights "
-     "from every player-match since 2016-17."),
+     "A multi-layer perceptron, the simplest kind of neural network. It takes "
+     f"{len(FEATURES)} numbers about a player and his fixture, passes them through two layers (128 then "
+     "64 units) and gives back one number: expected points. It learned how from every player and match "
+     "since 2016-17."),
     ("Baseline (model: baseline)",
-     "Each player's average points over their last 5 matches, with no machine learning. It is the "
-     "yardstick: any model is only worth using because it beats this."),
+     "Each player's average points over his last 5 matches. No machine learning at all. It's the bar "
+     "every other model has to clear to be worth using."),
     ("Component model (model: components)",
-     "Instead of predicting one number directly, it predicts scoring components separately: whether "
-     "a player will appear, reach 60 minutes, score goals, provide assists, make saves or earn bonus "
-     "points. It then combines those estimates using FPL's scoring rules, making the expected-points "
-     "forecast easier to interpret. Where a match has betting odds, its clean-sheet and goals-conceded "
-     "estimates are moved halfway to the market's (config.MARKET_DEFENCE_WEIGHT), which cut its error "
-     "on the two seasons tested."),
+     "Instead of predicting points directly, it predicts each part separately: will he play, reach 60 "
+     "minutes, score, assist, make saves, get bonus. It then adds those up with FPL's scoring rules, so "
+     "you can see where the points come from. When a match has betting odds, its clean-sheet and "
+     "goals-conceded numbers are moved halfway towards the market's, which made it more accurate in the "
+     "two seasons tested."),
     ("Embedding model (model: embed)",
-    "The MLP plus a learned vector for every player and club (`nn.Embedding`). The player vector lets "
-    "this model represent persistent player-specific tendencies beyond recent form; the club vector "
-    "does the same for club-specific context such as playing style and typical team strength. New "
-    "signings and promoted clubs share a catch-all vector until they have enough matches."),
+     "The MLP, plus a learned profile for every player and club. The player profile picks up habits "
+     "that recent form doesn't show, and the club profile picks up things like playing style. New "
+     "signings and promoted clubs share a generic profile until they've played enough matches."),
     ("Sequence model (model: sequence)",
-     f"A GRU (a small recurrent network) that reads the last {SEQ_LEN} matches in order rather than "
-     "averaging them, so 2-2-12 and 5-4-3 look different to it even though both average 5."),
+     f"A small recurrent network (a GRU) that reads the last {SEQ_LEN} matches in order instead of "
+     "averaging them. So scores of 2, 2, 12 look different to it from 5, 4, 3, even though both average 5."),
     ("LightGBM (model: gbm)",
-     "Gradient-boosted decision trees on the same features - the standard tool for table-shaped "
-        "data, included as an additional model for comparison with the neural-network models."),
+     "Gradient-boosted decision trees, using the same inputs. It's the standard tool for data in tables, "
+     "and it's here to compare against the neural networks."),
     ("xMins model (model: xmins)",
-     "Predicts minutes first - no minutes, a cameo (1-59) or 60+ - and then the points each of those "
-     "is worth, so its xP is P(cameo) x cameo points + P(60+) x full-game points. It also gives each "
-     "player's expected minutes and chance of playing, shown in the Players table."),
+     "Predicts minutes first (none, a cameo of 1-59, or 60+), then how many points each of those is "
+     "worth, and combines them. It also gives each player's expected minutes and chance of playing, "
+     "which you'll see in the Players table."),
     ("Ensemble (model: ensemble)",
-     "The average of the MLP, LightGBM and xMins predictions. Different models make different "
-     "mistakes, so the average is usually as good as the best of them and steadier."),
+     "The average of the MLP, LightGBM and xMins forecasts. Different models make different mistakes, "
+     "so the average is usually as good as the best of them, and steadier."),
     ("Distribution model (model: dist)",
-     "A PyTorch network that forecasts the chance of every score from -3 to 25 at once (a softmax over "
-     "the scores), trained with cross-entropy, i.e. the log score. Its xP is the average of those "
-     "chances. It's the benchmark for the Monte Carlo, which builds the same chances by simulating "
-     "matches; on 2025-26 the simulation scored better, so it isn't in the ensemble."),
+     "A neural network that gives the chance of every possible score from -3 to 25 at once. Its xP is "
+     "the average of those. It's there as a check on the simulations, which work out the same chances "
+     "by playing matches out. On 2025-26 the simulations did better, so it isn't in the ensemble."),
     ("Log score / RPS",
-     "Two scores for a forecast of the chance of every score, lower is better. Log score: minus the log "
-     "of the chance given to what happened, so a confident miss costs a lot. RPS (ranked probability "
-     "score): the squared gaps between the forecast's and the result's running totals over every "
-     "score, so a near miss (7 when 8 happened) costs less than a far one. Both are 'proper': a "
-     "forecaster does best by saying what it really believes."),
+     "Two ways to score a forecast that gives the chance of every possible score. Lower is better for "
+     "both. The log score punishes a confident forecast that turns out wrong. RPS (ranked probability "
+     "score) is gentler on near misses, so forecasting 7 when he scored 8 costs less than forecasting 2. "
+     "Neither can be gamed: a forecaster does best by saying what it really believes."),
     ("SHAP",
-     "How far each input moves one forecast away from the average forecast; the pieces add up to the "
-     "forecast. Averaged (ignoring the sign) over many players, it ranks which inputs the model leans on. "
-     "Shown for the LightGBM model under \"What goes with points?\"."),
+     "A way to see which inputs a model relies on. For each forecast it splits the gap from the average "
+     "forecast into a piece per input. Averaged over lots of players, it shows which inputs matter most. "
+     "You'll find it for the LightGBM model under \"What goes with points?\"."),
     ("Monte Carlo (range, 10+, 2 or fewer)",
-     "Playing each gameweek thousands of times on the computer to see what could happen, not just "
-     "the average. Each simulated week draws the goals in every fixture (from the betting odds or our "
-     "club ratings), who plays (each club's line-up drawn as a whole, so it fields as many players as "
-     "their chances add up to), who scores and assists, clean sheets, bonus and cards, with every "
-     "player's average matched to his xP. 'Range' is the middle 80% of his simulated scores; '10+' and "
-     "'2 or fewer' are how often he got there. For a team it plays the auto-subs and the vice-captain "
-     "too. It shows the risk; it doesn't change the picks, which still maximise xP."),
+     "Playing each gameweek thousands of times on the computer to see the whole spread of outcomes, not "
+     "just the average. Each run draws the goals in every match (from the betting odds or this model's "
+     "club ratings), who plays, who scores and assists, clean sheets, bonus and cards. Over all the "
+     "runs, each player averages his xP. **Range** is where he lands 8 times in 10, and **10+** and **2 or "
+     "fewer** are how often he got there. For a whole team it also handles auto-subs and the "
+     "vice-captain. It shows the risk, but it doesn't change the picks, which still go for the most xP."),
     ("Midweek factor",
-     "When a club plays a cup or European match before a gameweek, each of its players' xP for that "
-     "gameweek is multiplied by a factor for his own role in it, once the match has been played. "
-     "Regular starters (60+ minutes a match lately) barely move, rested or not; squad players who "
-     "weren't used score less than this model expects that weekend, and those who played score more. "
-     "Fitted on 2025-26 onwards, where the cup and European data starts, and only for the next "
-     "gameweek: later weeks show the midweek matches but aren't adjusted. " + _midweek_factors()),
+     "When a club plays a cup or European match before a gameweek, each player's xP for that gameweek "
+     "is adjusted for how much he played in it. Regular starters barely change either way. Squad "
+     "players who didn't get on tend to score less than expected that weekend, and those who did play "
+     "tend to score more. It's based on 2025-26 onwards, when the cup data starts, and it only applies "
+     "to the next gameweek. " + _midweek_factors()),
     ("Penalty takers",
-     "FPL lists each club's penalty order. The forecast records it (pen_order) and what a change of "
-     "taker would be worth (pen_xp: a new first choice gains his club's penalties, a player who took "
-     "them lately but no longer does loses his). It isn't added to xP yet (config.PENALTY_WEIGHT is 0): "
-     "on 2025-26 it explained almost none of the error, and `xpfpl scorecard` reports the weight this "
-     "season's results support."),
+     "FPL lists each club's penalty order. The forecast keeps a note of it, and of what a change of taker "
+     "would be worth. It isn't added to xP yet, because on 2025-26 it made almost no difference. "
+     "`xpfpl scorecard` checks again with this season's results."),
     ("Paired comparison",
-     "A way to compare two settings in the backtest without most of the luck: `xpfpl backtest "
-     "--paired key=value`. The second setting takes over the first one's exact squad, bank and free "
-     "transfers at every deadline for a few weeks and is scored over the same weeks. About five times "
-     "more precise than two full replays, but blind to what builds up over a season (price rises), "
-     "which still needs full replays. `xpfpl tune` judges the horizon, discount, bench weight and chip "
-     "thresholds this way (`--paired-weeks`)."),
+     "A way to compare two settings in a backtest with most of the luck taken out. At every deadline, "
+     "the second setting takes over the first one's exact squad, bank and free transfers, and both are "
+     "scored over the same few weeks. That's about five times more precise than two separate replays. "
+     "It misses anything that builds up over a season, like team value, so those settings still get "
+     "full replays."),
     ("FPL's own xP",
-     "The expected-points figure the official game shows for each player, taken as it stood before "
-     "each match. It is essentially recent form, so it is a yardstick, not a rival model."),
+     "The expected points figure the official game shows, as it stood before each match. It's mostly "
+     "recent form, so it's a yardstick rather than a real rival."),
     ("Features",
-     "The inputs this model sees. Here: averages of a player's recent stats (last 3, 5 and 10 "
-     "matches) and per-90 rates over the last 20 and 38; points at the same venue; team and opponent "
-     "goals and xG; the fixture's expected goals from fitted team attack/defence ratings; the crowd's "
-     "net transfers and ownership; where the player ranks at his club by price and minutes; and home "
-     "or away, price, position and experience."),
+     "The inputs the model sees. Things like a player's average stats over his last 3, 5 and 10 matches, "
+     "his per-90 rates over longer spells, his points at home or away, both clubs' goals and xG, how "
+     "many goals the fixture is expected to have, how many managers are buying or selling him, where he "
+     "ranks at his club by price and minutes, and his price, position and experience."),
     ("Training / validation",
-     "Training is when this model adjusts its weights to fit past matches. Validation checks it on a "
-     "season it never saw (2025-26), which is the best test of how it will do on new games. Once "
-     "that's checked, the saved model is refitted on all seasons so it knows the latest form."),
+     "Training is when the model learns from past matches. Validation tests it on a season it hasn't "
+     "seen (2025-26), which is the best guide to how it'll do on new games. After that, it's retrained "
+     "on every season so it knows the latest form."),
     ("Epoch / early stopping",
-     "One epoch is one pass through all the training data. Early stopping ends training when the "
-     "validation score stops improving, so this model doesn't memorise the past (overfitting)."),
+     "An epoch is one pass through all the training data. Early stopping ends training once the "
+     "model stops getting better on unseen data, so it doesn't just memorise the past."),
     ("RMSE / MAE",
-     "Accuracy scores in points. MAE (mean absolute error) is the typical miss: MAE 1.8 means "
-     "predictions are about 1.8 points off on average. RMSE (root mean squared error) punishes big "
-     "misses more than MAE. Lower is better for both."),
+     "Two ways to measure how far forecasts are from what really happened, in points. MAE (mean "
+     "absolute error) is the typical miss: an MAE of 1.8 means forecasts are about 1.8 points out on "
+     "average. RMSE (root mean squared error) counts big misses more heavily. Lower is better for both."),
     ("Calibration",
-     "Whether the numbers mean what they say: of all the players this model called 3 xP, did they "
-     "average three points? A model can rank players well and still be badly calibrated, which "
-     "would make every xP gain in the app look bigger than it is."),
+     "Whether the numbers mean what they say. Of all the players given 3 xP, did they average 3 points? "
+     "A model can put players in the right order and still be off on the numbers, which would make "
+     "every xP gain in the app look bigger or smaller than it really is."),
     ("Captain test",
-     "A football-sized way of scoring this model: each gameweek, captain whoever this model rates "
-     "highest in the league and count what they scored. Compared with perfect hindsight and with a "
-     "typical starting player, so you can see the edge in points rather than in decimals."),
+     "A simple real-world check: every gameweek, captain whoever this model rates highest and count "
+     "what he scored. It's compared with perfect hindsight and with a typical starter, so you can see "
+     "the edge in points."),
     ("Backtest",
-     "Replaying a past season deadline by deadline, using only the data that existed at the time: "
-    "picking a squad, making transfers, applying transfer penalties and scoring each week for real. It is the only "
-     "test that measures the whole app rather than this model alone, and what the horizon, discount "
-     "and chip thresholds get tuned with (`xpfpl tune`)."),
+     "Replaying a past season deadline by deadline, using only what was known at the time. It picks a "
+     "squad, makes transfers, takes hits and scores each week for real. It's the only test of the whole "
+     "app rather than just the forecasts, and it's how the settings get tuned."),
     ("Tuning",
-    "`xpfpl tune` sets the tuning parameters in config.py by backtesting candidate values over several "
-    "seasons and keeping whatever scores most points, one group of parameters at a time (settings that pay "
-    "off within a few weeks are compared in pairs; see Paired comparison). It's the "
-     "difference between 'a 5-gameweek horizon feels right' and 'a 5-gameweek horizon scored best'."),
+     "`xpfpl tune` picks the settings in config.py by backtesting different values over several seasons "
+     "and keeping whatever scores the most points. It's the difference between 'a 5-week horizon feels "
+     "right' and 'a 5-week horizon scored best'."),
     ("In-sample",
-     "Predicting matches this model was trained on. Past-gameweek xP in the review tab is in-sample, "
-     "so it looks a little more accurate than this model really is on future games."),
+     "Forecasting matches the model was trained on. Past xP in Gameweek Review is sometimes worked out "
+     "this way, so it can look a bit more accurate than the model really is."),
     ("Injury scaling",
-     "xP is multiplied by the chance the player is available (a 50% flag halves xP). Next gameweek: "
-     "FPL's chance-of-playing flag, unless a press conference given after FPL's last update says OUT (0), "
-     "DOUBT (50%) or IN (100%). Later weeks: FPL's return date where it gives one (0 before it; 75% from it "
-     "after an injury, 100% after a ban), 0 in a gameweek FPL lists as a known absence (a loanee against "
-     "his parent club), else the flag recovering 25 points a gameweek. The Team News tab shows which rule "
-     "set each player's chance."),
+     "xP is scaled by the chance a player is available, so a 50% flag halves it. For the next gameweek "
+     "that's FPL's flag, unless a press conference since FPL's last update says he's out (0%), a doubt "
+     "(50%) or fit (100%). For later weeks it uses FPL's expected return date when there is one: 0% "
+     "before it, then 75% after an injury or 100% after a ban. A loan player facing his parent club "
+     "gets 0%. Otherwise the flag goes up 25 points a week. The Team News tab shows which rule each "
+     "player got."),
     ("Optimiser",
-     "After predicting xP, an integer linear program (the PuLP library with the CBC solver) searches "
-     "every legal squad for the highest total xP: £ budget, 2 GKP / 5 DEF / 5 MID / 3 FWD, max 3 per "
-    "club, valid formations, free transfers and transfer penalties. It picks the transfers, XI, bench and captain."),
+     "Once every player has an xP, the optimiser searches every legal squad for the one with the most "
+     "xP. It sticks to FPL's rules: the budget, 2 goalkeepers, 5 defenders, 5 midfielders and 3 "
+     "forwards, no more than 3 from a club, a valid formation, and your free transfers and hits. It "
+     "picks your transfers, XI, bench and captain."),
     ("Horizon",
-     f"How many gameweeks ahead the optimiser plans for (default {config.HORIZON}). Longer horizons avoid "
-     "chasing one good fixture; shorter ones react faster to form."),
+     f"How many gameweeks ahead the optimiser plans (default {config.HORIZON}). A longer horizon stops "
+     "it chasing one nice fixture. A shorter one reacts faster to form."),
     ("Planning transfers",
-     "With week-by-week planning on, the optimiser chooses a squad for every gameweek in the "
-    "horizon, banking free transfers and applying transfer penalties exactly as the game does. What you get "
-     "is a route - 'roll this week, take Haaland next' - of which only this week's move is acted "
-     "on; the rest is re-planned next week from fresh predictions."),
+     "With week-by-week planning on, the optimiser plans a squad for every gameweek of the horizon, "
+     "saving free transfers and taking hits as the game does. You get a route like 'save this week, "
+     "bring in Haaland next week'. Only this week's move is real. The rest gets re-planned next week "
+     "with new forecasts."),
     ("Price change / team value",
-     "Players rise or fall £0.1m as managers buy and sell them, and form is a decent predictor of "
-     f"which way. With a price weight above zero (now {config.PRICE_WEIGHT:g}) the optimiser treats £1m "
-     "of expected value as worth that many points, breaking ties towards a player about to rise."),
+     "Players go up or down £0.1m as managers buy and sell them, and form is a decent guide to which "
+     f"way. With the price weight above zero (it's {config.PRICE_WEIGHT:g} now), the optimiser counts £1m "
+     "of expected rise as that many points, so it leans towards players about to go up."),
     ("Discount",
-     f"Later weeks count for less because predictions further out are less certain. Each week ahead is "
-     f"worth {config.DISCOUNT} times the one before, so GW+2 counts {config.DISCOUNT ** 2:.2f} as much as this week."),
+     "Later weeks count for less, because forecasts further out are less reliable. Each week counts "
+     f"{config.DISCOUNT} times as much as the week before, so two weeks ahead counts "
+     f"{config.DISCOUNT ** 2:.2f} times as much as this week."),
     ("Bench weight",
-     f"Bench points only count through auto-subs, so bench xP is valued at {config.BENCH_WEIGHT:.0%}. "
-     "That's why the optimiser prefers cheap benches unless Bench Boost is active."),
+     "Bench players only score if they come on as auto-subs, so bench xP only counts "
+     f"{config.BENCH_WEIGHT:.0%}. That's why the optimiser goes for a cheap bench unless you're playing "
+     "Bench Boost."),
     ("Free transfer value",
-     (f"Rolling an unused free transfer is treated as worth {config.FT_VALUE} xP, so the optimiser only "
-      "makes a transfer if it gains more than that."
+     (f"Saving a free transfer for next week counts as {config.FT_VALUE:g} points, so the optimiser only "
+      "makes a transfer that gains more than that."
       if config.FT_VALUE_FLOOR >= config.FT_VALUE else
-      f"Rolling an unused free transfer is worth up to {config.FT_VALUE:g} xP: what one more free transfer would "
-      f"add this week, but at least {config.FT_VALUE_FLOOR:g} (something may break before next week). If nothing "
-      "else in your squad needs fixing, a banked transfer buys little, so a smaller gain is enough to make the move.")),
-    ("Transfer penalty",
-     f"Each transfer beyond your free ones costs {config.HIT_COST} points. 'Max transfer penalties' caps how many the "
-     "optimiser may take."),
+      f"Saving a free transfer for next week counts as up to {config.FT_VALUE:g} points, but never less than "
+      f"{config.FT_VALUE_FLOOR:g}. If nothing else in your squad needs fixing, a saved transfer isn't worth "
+      "much, so a smaller gain is enough to make the move.")),
+    ("Transfer hit",
+     f"Each transfer beyond your free ones costs {config.HIT_COST} points. 'Max transfer penalties' sets "
+     "how many the optimiser may take."),
     ("xP gain vs no transfers",
-     "Expected points of the recommended plan minus keeping your squad unchanged, over the horizon, "
-    "after transfer penalties."),
+     "How many more points the plan expects over the horizon than keeping your squad as it is, after "
+     "any hits."),
     ("Chip gain / threshold",
-     "Each chip gets a score: extra xP from playing it this week. It's recommended only if that beats "
-     f"a threshold (Triple Captain {config.TRIPLE_CAPTAIN_MIN_XP:g}, Bench Boost {config.BENCH_BOOST_MIN_XP:g}, "
-     f"Free Hit +{config.FREE_HIT_MIN_GAIN:g}, Wildcard +{config.WILDCARD_MIN_GAIN:g}) and no later week in the "
-     "same chip window looks better. The thresholds come from `xpfpl tune`."),
+     "Each chip gets a score: how many extra points it would add this week. The advice is to play it only "
+     f"if that clears a bar (Triple Captain {config.TRIPLE_CAPTAIN_MIN_XP:g}, Bench Boost "
+     f"{config.BENCH_BOOST_MIN_XP:g}, Free Hit {config.FREE_HIT_MIN_GAIN:g}, Wildcard "
+     f"{config.WILDCARD_MIN_GAIN:g}) and no later week before it expires looks better. The bars were "
+     "set by backtesting."),
     ("Selling price",
-     "What you'd get for a player: purchase price plus half of any rise (rounded down to £0.1m). "
-     "Falls are passed on in full. The optimiser budgets with these, not current prices."),
+     "What you'd get for a player: what you paid, plus half of any rise (rounded down to £0.1m). Falls "
+     "are passed on in full. The optimiser budgets with these, not today's prices."),
     ("Hindsight best XI",
-     "In the review tab: the best XI and captain you could have picked from the same 15 players if "
-     "you'd known the actual points. The gap is the points left on the table from selection alone."),
+     "In Gameweek Review: the best XI and captain you could have picked from your 15 if you'd known the "
+     "points in advance. The gap is how many points selection alone cost you."),
     ("FDR (fixture difficulty)",
-     "FPL's own 1 (easy) to 5 (hard) rating per fixture, shown in the fixture ticker. This model "
-     "doesn't use it; it uses team goals and xG, and each fixture's expected goals from fitted "
-     "attack/defence ratings, instead."),
+     "FPL's own rating of each fixture, from 1 (easy) to 5 (hard), shown in the fixture ticker. This "
+     "model doesn't use it. It works out each fixture's expected goals from its own club ratings "
+     "instead."),
     ("xP per £m",
-     "Total xP over the horizon divided by price. It's a value measure for finding cheap enablers."),
+     "Total xP over the horizon divided by price. Handy for finding cheap players who'll do a job."),
 ]
 
 
 COLUMN_HELP = [
-    ("MAE", "Mean absolute error: how far a typical prediction is from the points scored.",
-    "Lower is better. This is the clearest measure of this model's typical prediction error."),
-    ("RMSE", "Root mean squared error: the same miss, but big misses are punished far more.",
-    "Lower is better. A larger gap above MAE indicates that unusually large errors have a greater "
-    "effect on the result."),
-    ("All players", "Every player in every matchday squad, including the ones who never came on.",
-    "This includes many players with little or no match involvement. It is useful for comparing "
-    "models on the same complete set of player-match records, but can make accuracy appear stronger."),
-    ("Players getting minutes", "Only players who appeared in at least one of their previous five matches.",
-    "This is the more relevant measure for player selection because it focuses on players with a "
-    "recent record of playing. Lower error indicates more reliable expected-points estimates."),
-    ("R²", "The share of the week-to-week variation in points that the predictions explain.",
-    "Higher is better, but expect small numbers: even a simulated perfect model only reaches about "
-    "0.2 for players getting minutes. Most of a week's points are luck."),
-    ("Rank corr", "Spearman correlation between predicted and actual points within each gameweek, averaged.",
-    "Higher is better. The optimiser only needs the order of the players to be right, so this is "
-    "the measure closest to what drives the team selection."),
-    ("Bias", "The average of (prediction - points scored) across the rows.",
-    "Near zero is preferable. A positive bias means this model tends to overestimate points; a "
-    "negative bias means it tends to underestimate them."),
+    ("MAE", "Mean absolute error: how far a typical forecast is from the points scored.",
+     "Lower is better. It's the easiest one to read: the size of a typical miss."),
+    ("RMSE", "Root mean squared error: like MAE, but big misses count for much more.",
+     "Lower is better. The further it sits above MAE, the more a few big misses are adding to it."),
+    ("All players", "Every player in every matchday squad, including those who never came on.",
+     "Lots of these players never play, and they're easy to forecast, so this flatters every model. "
+     "It's fine for comparing models with each other."),
+    ("Players getting minutes", "Only players who've played in at least one of their last five matches.",
+     "This is the one that matters when picking a team, because these are the players you'd actually "
+     "consider."),
+    ("R²", "How much of the week-to-week ups and downs in points the forecasts explain.",
+     "Higher is better, but expect small numbers. Even a perfect model would only reach about 0.2, "
+     "because most of a week's points come down to luck."),
+    ("Rank corr", "How well the forecasts put players in the right order each gameweek (Spearman correlation).",
+     "Higher is better. The optimiser only needs the order to be right, so this is the closest measure "
+     "to what drives team selection."),
+    ("Bias", "The average forecast minus the average points scored.",
+     "Close to zero is best. Above zero means the model expects too much, and below zero means it "
+     "expects too little."),
 ]
 
 
@@ -265,13 +256,13 @@ def _metric_row(head: pd.DataFrame, report: dict) -> None:
                 delta_color="inverse", help="Players getting minutes. Lower is better.")
     m[1].metric("Big-miss score (RMSE)", f"{active.at[primary, 'rmse']:.2f} pts",
                 f"{active.at[primary, 'rmse'] - active.at[reference, 'rmse']:+.2f} vs baseline",
-                delta_color="inverse", help="Hauls and blanks weigh heaviest here. Lower is better.")
+                delta_color="inverse", help="Like the typical miss, but big misses on hauls and blanks count extra. Lower is better.")
     m[2].metric("Within 1 point", f"{close:.0%}",
-                help="Share of predictions that landed within a point of the real score.")
+                help="How often the forecast was within a point of what he scored.")
     if len(cap):
         m[3].metric("Captain pick", f"{cap[primary].mean():.2f} pts/GW",
                     f"{cap[primary].mean() - cap['typical'].mean():+.2f} vs a typical starter",
-                    help="Points scored by the highest-xP player in the league each gameweek.")
+                    help="What the highest-xP player in the league scored, on average, each gameweek.")
 
 
 def _calibration_chart(rows: list[dict]) -> alt.Chart:
@@ -354,15 +345,14 @@ def render_accuracy() -> None:
     st.subheader("How accurate are the models?")
     report = validate.load_report()
     if not report:
-        st.info("No accuracy report yet. Click **Retrain** in the sidebar (or run `xpfpl validate`) "
-                "to score this model on a season it has never seen.")
+        st.info("There's no accuracy report yet. Click **Retrain** in the sidebar (or run `xpfpl validate`) "
+                "to test the model on a season it hasn't seen.")
         return
 
     st.markdown(
-        f"The models were trained on **{report['trained_on']}** and then evaluated on every match of "
-        f"**{report['season']}**, a season not used for training. The results compare their predictions "
-        "with what really happened and include a no-machine-learning baseline based on each player's "
-        "average over their last five matches.")
+        f"The models learned from **{report['trained_on']}** and were then tested on every match of "
+        f"**{report['season']}**, which they hadn't seen. Below, their forecasts are checked against what "
+        "really happened, next to a simple baseline: each player's average over his last five matches.")
 
     head = pd.DataFrame(report["headline"])
     _metric_row(head, report)
@@ -386,53 +376,48 @@ def render_accuracy() -> None:
                                 for c in table.columns})
     primary, reference = _names(report)
     if len(everyone["model"].unique()) > len(head["model"].unique()):
-        st.caption(f"Every model from the latest `xpfpl compare`, all scored on {report['season']}. The "
+        st.caption(f"Every model from the latest `xpfpl compare`, all tested on {report['season']}. The "
                    f"charts below compare the default model ({MODEL_LABELS.get(primary, primary)}) with "
                    "the baseline.")
     else:
         st.caption("Run `xpfpl compare` to add every other model to this table.")
     with st.expander("What these columns mean"):
         st.table(pd.DataFrame(COLUMN_HELP, columns=["COLUMN", "WHAT IT MEASURES", "HOW TO READ IT"]))
-        st.markdown("Both metrics are expressed in **FPL points per player per match**, and lower is better. "
-                    "The 'players getting minutes' columns are the most relevant when assessing player-selection "
-                    "performance.")
+        st.markdown("MAE and RMSE are in **FPL points per player per match**, and lower is better. "
+                    "The 'players getting minutes' columns are the ones that matter for picking a team.")
 
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("**Does 6 xP really mean six points?**")
         st.altair_chart(_calibration_chart(report["calibration"]), width="stretch")
-        st.caption("Players grouped by predicted points. If the blue line follows the dashed line, "
-               "predicted points are well calibrated. A lower line at higher predictions indicates "
-               "that this model tends to overestimate the highest forecasts. The bars show the margin "
-               "of error.")
+        st.caption("Players grouped by their xP. If the blue line follows the dashed one, the numbers mean "
+                   "what they say. If it drops below at the top end, the model expects too much from its "
+                   "highest picks. The bars show the margin of error.")
     with c2:
         st.markdown("**Does it rank players effectively?**")
         st.altair_chart(_decile_chart(_pair(report["deciles"], report), report), width="stretch")
-        st.caption("Players are split into ten groups by predicted points, from the lowest-ranked group to "
-               "the highest-ranked group. Higher actual scores in the higher-ranked groups indicate that "
-               "this model is ordering players effectively. The comparison with the baseline shows whether "
-               "this model adds value beyond recent average points.")
+        st.caption("Players split into ten equal groups by xP, from lowest to highest. If each group scores "
+                   "more than the one before, the model has them in the right order. The orange bars show "
+                   "whether it does better than just using recent averages.")
 
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("**Is it steady all season, or only in the good weeks?**")
         st.altair_chart(_gameweek_chart(_pair(report["by_gameweek"], report), report), width="stretch")
-        st.caption("The typical miss, gameweek by gameweek. A model that only works in quiet weeks "
-                   "would spike in the chaotic ones. This stays in a narrow band and beats the baseline "
-                   "in most weeks, including blank and double gameweeks.")
+        st.caption("The typical miss, week by week. A model that only works in quiet weeks would jump "
+                   "up in the chaotic ones. Look for a steady line that stays below the baseline.")
     with c2:
         st.markdown("**The captain test**")
         st.altair_chart(_captain_chart(report["captain"], report), width="stretch")
-        st.caption("Each gameweek, captain the highest-xP player in the league and see what they scored. "
-                   "No model gets near perfect hindsight, and nothing ever will: that is the noise in "
-                   "football, not a flaw in the maths. What matters is the gap over a typical starter.")
+        st.caption("Each gameweek, captain the highest-xP player in the league and see what he scored. "
+                   "Nothing gets close to perfect hindsight, because football is too random. What matters "
+                   "is the gap over a typical starter.")
 
     st.markdown("**How often is it close?**")
     st.altair_chart(_error_chart(report["errors"]), width="stretch")
-    st.caption("Points scored minus points predicted for players getting minutes. The central bars represent "
-         "the most common prediction errors, while the right tail represents larger underestimates. "
-         "When projected points are close, consider team news and other information not available "
-         "to this model.")
+    st.caption("Points scored minus the forecast, for players getting minutes. Most misses are small. The "
+               "long tail on the right is the hauls nobody saw coming. When two players' xP are close, let "
+               "team news and your own judgement decide.")
 
     _render_extras(report, comparison)
 
@@ -447,7 +432,7 @@ def render_accuracy() -> None:
                                     for c in position_table.columns})
         st.caption(f"Report generated {report['generated'][:16].replace('T', ' ')} from "
                    f"{report['active_rows']:,} player-matches. Rebuild it with **Retrain** or "
-                   "`xpfpl validate`. Bias is prediction minus actual: positive means optimistic.")
+                   "`xpfpl validate`. Bias is forecast minus actual, so above zero means it expected too much.")
 
 
 METRIC_LABELS = {"mae": "MAE", "rmse": "RMSE", "r2": "R²", "spearman": "RANK CORR"}
@@ -473,11 +458,11 @@ def _render_extras(report: dict, comparison: dict | None = None) -> None:
     if ceiling:
         st.markdown("**How good could any model be?**")
         st.markdown(
-            f"Simulating every match {ceiling['sims']} times from the component model's probabilities, a "
-            f"*perfect* model (one that knew the true chances) would still score RMSE "
-            f"**{ceiling['rmse_median']:.2f}** ({ceiling['rmse_p5']:.2f} to {ceiling['rmse_p95']:.2f}) and R² "
-            f"**{ceiling['r2_median']:.3f}** on these players. The gap between that and the table above is "
-            "all the room left to improve; the rest is luck.")
+            f"Even a *perfect* model, one that knew the true chances of everything, would still miss. "
+            f"Simulating every match {ceiling['sims']} times, it would score an RMSE of about "
+            f"**{ceiling['rmse_median']:.2f}** ({ceiling['rmse_p5']:.2f} to {ceiling['rmse_p95']:.2f}) and an R² "
+            f"of **{ceiling['r2_median']:.3f}**. The gap between that and the table above is the room left to "
+            "improve. The rest is luck.")
     horizons = pd.DataFrame((comparison or {}).get("horizons") or report.get("horizons") or [])
     if len(horizons):
         st.markdown("**How far ahead can it see?**")
@@ -489,8 +474,8 @@ def _render_extras(report: dict, comparison: dict | None = None) -> None:
             tooltip=["model", "horizon", alt.Tooltip("rmse:Q", format=".3f"),
                      alt.Tooltip("r2:Q", format=".3f")]).properties(height=220)
         st.altair_chart(chart, width="stretch")
-        st.caption("The same matches, predicted from what was known 1, 2 and 3 gameweeks before. "
-                   "Forecasts fade quickly, which is why the optimiser discounts later weeks.")
+        st.caption("The same matches, forecast 1, 2 and 3 gameweeks in advance. Forecasts get worse quickly, "
+                   "which is why the optimiser counts later weeks for less.")
     groups = pd.DataFrame((comparison or {}).get("return_groups") or report.get("return_groups") or [])
     if len(groups):
         with st.expander("Errors by what actually happened"):
@@ -499,24 +484,24 @@ def _render_extras(report: dict, comparison: dict | None = None) -> None:
             st.dataframe(group_table.reset_index(), hide_index=True, width="stretch",
                          column_config={c: st.column_config.NumberColumn(format="%.3f")
                                         for c in group_table.columns})
-            st.caption("RMSE over every row, split by what each player actually scored. Misses on players who "
-                       "didn't play are about minutes; misses on hauls are about spotting the big scores.")
+            st.caption("RMSE split by what each player actually scored. Misses on players who didn't play "
+                       "come from guessing minutes wrong. Misses on hauls come from not seeing the big scores "
+                       "coming.")
 
 
 def render_backtest() -> None:
     st.subheader("What would it have scored?")
     runs = backtest.load_results()
     if not runs:
-        st.info("No season replay yet. Run `xpfpl backtest --season 2024-25` in the terminal (a few "
-                "minutes) to replay a whole season gameweek by gameweek, picking the squad with only "
-                "the data available at each deadline.")
+        st.info("There's no season replay yet. Run `xpfpl backtest --season 2024-25` in the terminal. It "
+                "takes a few minutes to replay a whole season week by week, picking the team using only "
+                "what was known at each deadline.")
         return
 
     st.markdown(
-        "Accuracy scores are one thing; points on the board are another. A backtest replays a past "
-        "season from the first deadline to the last, each week rebuilding form from matches already "
-        "played, predicting, transferring and picking a captain, then scoring the week for real, "
-        "auto-subs and transfer penalties included.")
+        "Accuracy is one thing, but what counts is points. A backtest replays a past season from the "
+        "first deadline to the last. Each week it forecasts using only matches already played, makes "
+        "transfers, picks a captain, and then scores the week for real, with auto-subs and hits.")
 
     labels = {f"{r['settings']['season']} · {r['settings']['model']} · horizon "
               f"{r['settings']['horizon']} · discount {r['settings']['discount']:g}"
@@ -529,10 +514,10 @@ def render_backtest() -> None:
     m[0].metric("Season total", f"{s['points']:.0f} pts")
     m[1].metric("Per gameweek", f"{s['points_per_gw']:.2f}")
     m[2].metric("Transfers", f"{s['transfers']}",
-                f"-{s['hit_cost']} pts in penalties" if s["hits"] else "no penalties",
+                f"-{s['hit_cost']} pts in hits" if s["hits"] else "no hits",
                 delta_color="inverse" if s["hits"] else "off")
-    m[3].metric("From the armband", f"{s['captain_points']:.0f} pts",
-                help="Captain's own score. It counts twice in the total (three times on a Triple Captain).")
+    m[3].metric("From the captain", f"{s['captain_points']:.0f} pts",
+                help="The captain's own points. They count twice in the total (three times with Triple Captain).")
     m[4].metric("Left on the bench", f"{s['bench_points']:.0f} pts")
 
     gws["running"] = gws["points"].cumsum()
@@ -542,7 +527,7 @@ def render_backtest() -> None:
         base = alt.Chart(gws).encode(x=alt.X("gw:O", title="Gameweek",
                                              axis=alt.Axis(values=list(range(1, 39, 4)))))
         bars = base.mark_bar(color=MLP_COLOUR, cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
-            y=alt.Y("points:Q", title="Points (after penalties)"),
+            y=alt.Y("points:Q", title="Points (after hits)"),
             tooltip=[alt.Tooltip("gw:O", title="GW"), alt.Tooltip("points:Q", format=".0f"),
                      alt.Tooltip("xp:Q", title="predicted", format=".2f"),
                      alt.Tooltip("captain_name:N", title="captain"),
@@ -560,11 +545,10 @@ def render_backtest() -> None:
             tooltip=[alt.Tooltip("gw:O", title="GW"), alt.Tooltip("running:Q", title="total", format=".0f")])
         st.altair_chart(line, width="stretch")
 
-    st.caption(f"Predicted {s['xp']:.0f} points across the season and scored {s['points'] + s['hit_cost']:.0f} "
-               f"before transfer penalties ({s['xp_error_per_gw']:+.2f} per gameweek). Historical replays do not include "
-               "the injury and availability information available before a current deadline, so the total "
-               "should be interpreted as a conservative estimate. Comparisons between settings are the most "
-               "informative use of the result.")
+    st.caption(f"It expected {s['xp']:.0f} points over the season and scored {s['points'] + s['hit_cost']:.0f} "
+               f"before hits ({s['xp_error_per_gw']:+.2f} a gameweek). Old seasons don't have the injury news you'd "
+               "have had before each deadline, so a real season should do a bit better. The total matters less "
+               "than how different settings compare.")
 
     if len(runs) > 1:
         st.markdown("**All replays**")
@@ -573,20 +557,20 @@ def render_backtest() -> None:
             "season", "model", "horizon", "discount", "ft_value", "max_hits", "plan_transfers",
             "chips", "gws", "points", "points_per_gw", "hits", "transfers"]).rename(columns={
                 "season": "Season", "model": "Model", "horizon": "Horizon", "discount": "Discount",
-                "ft_value": "FT value", "max_hits": "Max transfer penalties", "plan_transfers": "Plans ahead",
+                "ft_value": "FT value", "max_hits": "Max hits", "plan_transfers": "Plans ahead",
                 "chips": "Chips", "gws": "GWs",
-                "points": "Points", "points_per_gw": "Per GW", "hits": "Penalties",
+                "points": "Points", "points_per_gw": "Per GW", "hits": "Hits",
                 "transfers": "Transfers"}).sort_values("Points", ascending=False),
             hide_index=True, width="stretch",
             column_config={"Per GW": st.column_config.NumberColumn(format=POINTS),
                            "Points": st.column_config.NumberColumn(format="%.0f")})
-        st.caption("Compare like with like: the same season and model, one tuning parameter at a time. "
+        st.caption("Compare like with like: same season, same model, one setting changed at a time. "
                    "`xpfpl backtest --sweep horizon=3,5,8` runs a batch and ranks them, and "
-                   "`xpfpl tune` searches them all and picks the winners.")
+                   "`xpfpl tune` tries them all and picks the best.")
 
     st.dataframe(gws[["gw", "points", "gross", "hits", "transfers", "chip", "xp", "captain_name",
                       "captain_points", "bench_points", "autosubs", "squad_value", "bank"]].rename(columns={
-        "gw": "GW", "points": "Net", "gross": "Scored", "hits": "Penalties", "transfers": "Transfers",
+        "gw": "GW", "points": "Net", "gross": "Scored", "hits": "Hits", "transfers": "Transfers",
         "chip": "Chip", "xp": "Predicted", "captain_name": "Captain", "captain_points": "Capt pts",
         "bench_points": "Bench", "autosubs": "Auto-subs", "squad_value": "Value £m", "bank": "Bank £m"}),
         hide_index=True, width="stretch", height=280,
@@ -605,9 +589,9 @@ def render_models() -> None:
     table["description"] = table["model"].map(models.DESCRIPTIONS).fillna(table["description"])
     table["model"] = table["model"].map(lambda name: MODEL_LABELS.get(name, name))
     st.markdown(
-        f"Each model was trained on the same seasons and asked to predict **{report['season']}**, which "
-        f"none of the models had seen ({report['rows']:,} player-matches from players getting minutes). "
-        "This model (the default) is set by `config.MODEL`; `xpfpl compare` rebuilds this table.")
+        f"Every model learned from the same seasons and was then tested on **{report['season']}**, which "
+        f"none of them had seen ({report['rows']:,} player-matches, players getting minutes only). The "
+        "default is set in `config.MODEL`, and `xpfpl compare` rebuilds this table.")
     columns = {"model": "MODEL", "description": "WHAT IT IS", "rmse": "RMSE", "mae": "MAE", "r2": "R²",
                "spearman": "Rank corr", "captain_pts_per_gw": "Captain pts/GW", "epochs": "Epochs",
                "seconds": "Train (s)"}
@@ -615,8 +599,8 @@ def render_models() -> None:
     st.dataframe(shown.sort_values("RMSE"), hide_index=True, width="stretch",
                  column_config={c: st.column_config.NumberColumn(format="%.3f")
                                 for c in ("RMSE", "MAE", "R²", "Rank corr") if c in shown})
-    st.caption("Differences of a few hundredths of a point are noise. The captain column is the more "
-               "football-shaped test: the points scored by each model's top pick each week.")
+    st.caption("Differences of a few hundredths of a point are just noise. The captain column is a more "
+               "down-to-earth test: what each model's top pick scored each week.")
 
 
 def render_tuning() -> None:
@@ -625,15 +609,15 @@ def render_tuning() -> None:
 
     report = tune.load_report()
     if not report:
-        st.info("The tuning parameters in config.py haven't been tuned on this machine. `xpfpl tune` replays "
-                "whole seasons with candidate values and prints the config block to paste in.")
+        st.info("The settings in config.py haven't been tuned on this machine yet. `xpfpl tune` replays "
+                "whole seasons with different values and prints the settings to paste in.")
         return
-    st.subheader("How the tuning parameters were chosen")
+    st.subheader("How the settings were chosen")
     trials = pd.DataFrame(report["trials"])
     st.markdown(
-        f"The settings in config.py (how many weeks to look ahead, what a banked free transfer is worth, the "
-        f"chip thresholds...) were tried out by replaying **{', '.join(report['seasons'])}** with the "
-        f"`{report['model']}` model, a group of related settings at a time ({len(trials)} candidate seasons).")
+        f"The settings in config.py, like how many weeks to look ahead, what a saved free transfer is worth "
+        f"and the chip bars, were tested by replaying **{', '.join(report['seasons'])}** with the "
+        f"`{report['model']}` model, one group of settings at a time ({len(trials)} replays in all).")
 
     rows = []
     for stage, group in trials.groupby("stage", sort=False):
@@ -646,11 +630,10 @@ def render_tuning() -> None:
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
                  column_config={c: st.column_config.NumberColumn(format="%.0f")
                                 for c in ("Points a season", "Worth (best - worst)")})
-    st.caption("Read the last column with care: one replay of a season moves by about 84 points on luck alone "
-               "(see \"Does it hold up?\" below), so a setting worth less than that in a single-replay search "
-               "is a guess, not a finding. `xpfpl backtest --paired` compares two settings from the same squad "
-               "each week instead, which cuts that noise about five-fold for anything that pays off within a "
-               "few weeks (see \"Paired comparison\" in the glossary).")
+    st.caption("Take the last column with a pinch of salt. A replayed season can swing by about 84 points on "
+               "luck alone (see \"Does it hold up?\" below), so a setting worth less than that might just be luck. "
+               "A paired comparison (see the glossary) cuts that noise about five-fold for settings that pay off "
+               "within a few weeks.")
 
     retune = robustness.latest_retune()
     if retune:
@@ -659,16 +642,16 @@ def render_tuning() -> None:
                               for c in retune["confirmation"]])
         st.markdown(
             f"**Checked on seasons the search never saw.** A later, more careful search ({retune['replays']} "
-            f"replays per candidate, `{retune['model']}` model, tuned on {', '.join(retune['seasons'])}) was then "
-            f"replayed on **{', '.join(retune['confirm_seasons'])}** against today's settings:")
+            f"replays each, `{retune['model']}` model, tuned on {', '.join(retune['seasons'])}) was then tried on "
+            f"**{', '.join(retune['confirm_seasons'])}** against today's settings:")
         st.dataframe(table, hide_index=True, width="stretch",
                      column_config={c: st.column_config.NumberColumn(format="%.0f")
                                     for c in table.columns if c != "Settings"})
-        st.caption("\"tuned\" is what that search picked, \"current config\" is what the app uses, \"pre-tuning\" "
-                   "the original guesses. They finish within noise of each other, so config.py was left as it is: "
-                   "these settings matter far less than the forecasts. The ones that clearly did matter: valuing "
-                   "expected price rises, a near-zero bench weight, playing the chips, and not using the Free Hit "
-                   "on a small gain.")
+        st.caption("\"tuned\" is what that search picked, \"current config\" is what the app uses and "
+                   "\"pre-tuning\" is the original guesses. They all finish within luck of each other, so config.py "
+                   "was left alone. These settings matter much less than the forecasts. The few that clearly did "
+                   "matter: valuing price rises, a near-zero bench weight, playing the chips, and not using the "
+                   "Free Hit for a small gain.")
 
 
 def render_robustness() -> None:
@@ -681,9 +664,9 @@ def render_robustness() -> None:
     st.subheader("Does it hold up?")
     seasons = s["seasons"]
     st.markdown(
-        f"The accuracy above is one season. `xpfpl robustness` repeats the test on **{len(seasons)} seasons** "
-        f"({seasons[0]} to {seasons[-1]}): each is forecast by a model trained only on the seasons before it, "
-        "then replayed week by week.")
+        f"The accuracy above is for one season. `xpfpl robustness` repeats the test on **{len(seasons)} seasons** "
+        f"({seasons[0]} to {seasons[-1]}). Each one is forecast by a model that only learned from the seasons "
+        "before it, and then replayed week by week.")
 
     acc = pd.DataFrame(s["accuracy"])
     acc = acc[acc["model"].isin(["ensemble", "gbm", "mlp", "baseline", "fpl_xp"])]
@@ -712,29 +695,30 @@ def render_robustness() -> None:
     lines = []
     ens = next((r for r in s["spread"] if r["model"] == "ensemble"), None)
     if ens:
-        lines.append(f"**Steady from season to season:** RMSE {ens['rmse_mean']:.3f} ± {ens['rmse_sd']:.3f} "
+        lines.append(f"**Steady from season to season.** RMSE {ens['rmse_mean']:.3f} ± {ens['rmse_sd']:.3f} "
                      f"({ens['rmse_min']:.3f} to {ens['rmse_max']:.3f}).")
     if s["calibration"]:
         cal = s["calibration"]
-        lines.append(f"**xP means what it says:** over all seasons, points = {cal['intercept']:+.2f} + "
-                     f"{cal['slope']:.2f} × xP (a perfect forecast would be 0 + 1.00 × xP).")
+        lines.append(f"**xP means what it says.** Over all seasons, points = {cal['intercept']:+.2f} + "
+                     f"{cal['slope']:.2f} × xP. A perfect forecast would be 0 + 1.00 × xP.")
     if s["p_play"]:
-        lines.append(f"**The chance of playing is well judged:** Brier score {s['p_play']['brier']:.3f}, against "
-                     f"{s['p_play']['brier_naive']:.3f} for \"share of his last five matches played\".")
+        lines.append(f"**The chance of playing is well judged.** Brier score {s['p_play']['brier']:.3f} (lower is "
+                     f"better), against {s['p_play']['brier_naive']:.3f} for just using how many of his last five "
+                     "matches he played.")
     if s["seeds"]:
         same = pd.DataFrame(s["seeds"])["captain_same"].mean()
-        lines.append(f"**The captain pick is often a coin toss:** retrained from different random starting points, "
-                     f"this model's top captain is the same in {same:.0%} of weeks. The top options are that close.")
+        lines.append(f"**The captain pick is often a coin toss.** Retrain the model from a different random start "
+                     f"and its top captain only stays the same in {same:.0%} of weeks. The top options are that close.")
     gaps = {g["variant"]: g for g in bt["gaps"]}
     if "baseline" in gaps and bt.get("noise_sd"):
         b = gaps["baseline"]
-        lines.append(f"**Worth having:** this model beat the 5-match average by {-b['gap_mean']:.0f} points a season "
-                     f"in the replays, in {b['seasons_worse']} of {b['seasons']} seasons. But one replay moves by "
-                     f"about {bt['noise_sd']:.0f} points a season on luck alone, so smaller gaps (between models, or "
-                     "between settings) can't be told apart.")
+        lines.append(f"**Worth having.** This model beat the 5-match average by {-b['gap_mean']:.0f} points a season "
+                     f"in the replays, in {b['seasons_worse']} of {b['seasons']} seasons. But a replay can swing by "
+                     f"about {bt['noise_sd']:.0f} points on luck alone, so smaller gaps, between models or between "
+                     "settings, can't be told apart.")
     if s["leak_probe"] and all(p["leaking"] == 0 for p in s["leak_probe"]):
-        lines.append("**No peeking at the future:** rebuilding every feature from only the matches before a deadline "
-                     "gives the same numbers as the full build.")
+        lines.append("**No peeking at the future.** Rebuilding every input from only the matches before each "
+                     "deadline gives the same numbers.")
     st.markdown("\n".join(f"- {line}" for line in lines))
     if len(points):
         with st.expander("Every replay variant"):
@@ -742,8 +726,9 @@ def render_robustness() -> None:
             table["Mean"] = table.mean(axis=1)
             st.dataframe(table.sort_values("Mean", ascending=False), width="stretch",
                          column_config={c: st.column_config.NumberColumn(format="%.0f") for c in table.columns})
-            st.caption("Each season's points for the same model under different rules: 'oracle' knows every result "
-                       "(the ceiling), 'pre-tuning settings' uses the original guesses, 'chips on' plays chips too.")
+            st.caption("Each season's points for the same model with different rules. 'oracle' knows every result "
+                       "in advance (the ceiling), 'pre-tuning settings' uses the original guesses and 'chips on' "
+                       "plays chips too.")
 
 
 def _reliability_chart(rows: list[dict], title: str) -> alt.Chart:
@@ -772,39 +757,39 @@ def render_simulation() -> None:
     """The Monte Carlo (simulate.py): what it is, and whether its ranges held up on a held-out season."""
     st.subheader("What could happen?")
     st.markdown(
-        "An xP is an average. \"7.1 xP\" could be a steady 6-8 or a coin flip between 2 and 15, and that "
-        "is what a captain pick, a Triple Captain or a close transfer turns on. So every forecast also "
-        f"plays the next gameweeks **{config.SIM_RUNS:,} times**, and the pages show a player's likely "
-        "**range** (the middle 80% of his simulated scores) and his chances of **10+** and of **2 or fewer**.\n\n"
-        "Each simulated week draws the goals in every fixture from the expected goals (the betting odds, "
-        "else our club ratings), then for each player: whether he plays and for how long, his share of his "
-        "side's goals and assists, clean sheets, saves, defensive contributions, and bonus and cards drawn "
-        "from history. Teammates rise and fall together, as they do on the day, and each player's "
-        "simulated average is matched to his xP. For a team it plays the auto-subs and the vice-captain too, "
-        "so the team's average usually sits a little above its XI's xP.\n\n"
-        "It doesn't change the picks: the team with the most expected points is the same with or without "
-        "simulations, which is also what [Ramezani & Dinh (2026)](https://arxiv.org/abs/2505.02170) found "
-        "for simulated forecasts. It shows how sure a pick is: **Plan Ahead** has your team's likely score, "
-        "each captain option's odds, how often this week's move beats rolling the transfer or the next-best "
-        "move in the same simulated weeks, and how often Triple Captain or Bench Boost would clear its "
-        "threshold.")
+        "xP is an average. A player on 7.1 xP could be a steady 6-8, or he could be just as likely to get 2 "
+        "as 15. That's what a captain pick, a Triple Captain or a close transfer comes down to. So every "
+        f"forecast also plays the next few gameweeks **{config.SIM_RUNS:,} times**. That gives each player a "
+        "likely **range** (where he lands 8 times in 10) and his chances of **10+** and of **2 or fewer**.\n\n"
+        "Each simulated week starts by drawing the goals in every match, from the betting odds or this "
+        "model's club ratings. Then for each player it draws whether he plays and for how long, his share of "
+        "his team's goals and assists, clean sheets, saves and defensive contributions, and bonus and cards "
+        "based on history. Teammates have good and bad days together, as they do in real life. Over all the "
+        "simulations, each player averages his xP. For a whole team it also handles auto-subs and the "
+        "vice-captain, so a team's average is usually a bit above its XI's xP.\n\n"
+        "It doesn't change the picks. The team with the most expected points is the same either way, which "
+        "is also what [Ramezani & Dinh (2026)](https://arxiv.org/abs/2505.02170) found. What it adds is how "
+        "sure you can be. **Plan Ahead** shows your team's likely score, each captain option's odds, how "
+        "often this week's transfer beats the alternatives, and how often Triple Captain or Bench Boost "
+        "would clear its bar.")
     report = validate.load_report()
     sim = (report or {}).get("simulation")
     if not sim:
-        st.info("Run `xpfpl train` (or `xpfpl validate`) to check the ranges against a held-out season.")
+        st.info("Run `xpfpl train` (or `xpfpl validate`) to check the ranges against a season the model hasn't seen.")
         return
-    st.markdown(f"**Were the ranges right?** Checked on {report['season']}, with a model that never saw it "
+    st.markdown(f"**Were the ranges right?** Checked on {report['season']} with a model that hadn't seen it "
                 f"({sim['rows']:,} player-matches, {sim['sims']} simulations each):")
     m = st.columns(3)
     m[0].metric("Scores inside the range", f"{sim['coverage_80']:.0%}",
-                help="Share of real scores inside the simulated 10th-90th percentile band. 80% if the ranges "
-                     "are the right width; less would mean too narrow.")
+                help="How often a player's real score landed inside his range. It should be about 80%. Less "
+                     "would mean the ranges are too narrow.")
     m[1].metric("Club totals inside the range", f"{sim['club_coverage_80']:.0%}",
-                help="The same for each club's total in each match: a test of whether teammates move together as "
-                     "much as they do in reality. Above 80% means the simulated club totals are a little too wide.")
+                help="The same check for each club's total in each match. It tests whether teammates do well "
+                     "or badly together as much as they do in real life. Above 80% means the club ranges are a "
+                     "bit too wide.")
     m[2].metric("Spread of points", f"{sim['spread']['simulated']:.1f} vs {sim['spread']['actual']:.1f}",
-                help="Variance of points: simulated against real. Close means the simulated world is as wild as "
-                     "the real one.")
+                help="How spread out points are (variance), simulated against real. Close means the "
+                     "simulations are as unpredictable as real football.")
     c = st.columns(2)
     with c[0]:
         st.markdown("**Chance of 10+**")
@@ -812,11 +797,10 @@ def render_simulation() -> None:
     with c[1]:
         st.markdown("**Chance of 2 or fewer**")
         st.altair_chart(_reliability_chart(sim["blank"], "2 or fewer"), width="stretch")
-    st.caption("Players grouped by their simulated chance (x) against how often it happened (y); the dashed line is "
-               "a perfect match, bars are 95% intervals. The simulation is only as right as the xP it's built "
-               "around: where this model over-forecast the top players that season, their chance of 10+ runs high "
-               "too. Each club's line-up is drawn as a whole, so a club fields as many players as their chances "
-               "of playing add up to (drawn player by player, club totals came out a little wide).")
+    st.caption("Players grouped by the chance the simulations gave them (across), against how often it really "
+               "happened (up). The dashed line is a perfect match, and the bars are the margin of error. The "
+               "simulations are only as good as the xP behind them, so where the model expected too much from "
+               "the top players that season, their chance of 10+ comes out too high as well.")
     _distribution_scores(report, sim)
 
 
@@ -827,12 +811,12 @@ def _distribution_scores(report: dict, sim: dict) -> None:
     if not rows:
         return
     st.markdown(
-        "**Is the whole spread right?** Two scores for a forecast of the chance of *every* score, lower "
-        "better: the **log score** (how surprised the forecast was by what happened; a confident miss costs "
-        "a lot) and the **RPS** (how far the forecast's spread sat from the score, so 7 when 8 happened beats "
-        "2). The benchmark is what a forecaster with no model would say: the spread of scores that past "
-        "players of the same position and similar 5-match form went on to get. **Distribution** is a "
-        "PyTorch network that forecasts the chances directly, instead of simulating matches.")
+        "**Is the whole spread right?** These two scores check the chance given to *every* possible score, "
+        "not just the average. Lower is better. The **log score** punishes a confident forecast that turns out "
+        "wrong. The **RPS** is gentler on near misses, so forecasting 7 when he scored 8 beats forecasting 2. "
+        "The benchmark is what you'd guess with no model: how past players in the same position and similar "
+        "form went on to score. **Distribution** is a neural network that forecasts the chances directly "
+        "instead of simulating matches.")
     table = pd.DataFrame(rows)
     table["model"] = table["model"].map(lambda name: MODEL_LABELS.get(name, name))
     st.dataframe(table.rename(columns={"model": "Forecast", "log_score": "Log score", "rps": "RPS",
@@ -841,8 +825,9 @@ def _distribution_scores(report: dict, sim: dict) -> None:
                  column_config={"Log score": st.column_config.NumberColumn(format="%.3f"),
                                 "RPS": st.column_config.NumberColumn(format="%.3f"),
                                 "Player-matches": st.column_config.NumberColumn(format="localized")})
-    st.caption(f"Players getting minutes on {report['season']}; scores from {distribution.LOW} to "
-               f"{distribution.HIGH}, the ends taking the tails. `xpfpl compare` adds the Distribution row.")
+    st.caption(f"Players getting minutes in {report['season']}, scores from {distribution.LOW} to "
+               f"{distribution.HIGH} (anything higher counts as {distribution.HIGH}). `xpfpl compare` adds the "
+               "Distribution row.")
 
 
 POSITION_ORDER = list(eda.POSITIONS.values())
@@ -896,37 +881,39 @@ def render_eda() -> None:
         st.info("Run `xpfpl eda` (or `xpfpl train`) to build these figures.")
         return
     st.markdown(
-        f"Everything here is as it stood **before** each match, set against that match's points: the same "
-        f"view the models have. (Setting a week's stats against the same week's points would show that goals "
-        f"score points, which is no help before the deadline.) Seasons {', '.join(report['seasons'])}, "
+        f"Everything here is what was known **before** each match, compared with the points from that match. "
+        f"That's what the models see. (Comparing a week's stats with the same week's points would just show "
+        f"that goals score points, which is no help before the deadline.) Seasons {', '.join(report['seasons'])}, "
         f"players getting minutes ({report['rows']:,} player-matches).")
     pos = st.segmented_control("Position", POSITION_ORDER, default="MID", key="eda_position") or "MID"
     spread = {r["position"]: r for r in report["spread"]}
     if pos in spread:
         r = spread[pos]
-        st.markdown(f"**How {pos} points are spread** (per appearance): average {r['mean']:.2f}, "
-                    f"half of all scores between {r['p25']:.0f} and {r['p75']:.0f}; "
-                    f"{r['share_2_or_fewer']:.0%} were 2 or fewer and {r['share_10_plus']:.1%} were 10+.")
+        st.markdown(f"**How {pos} points are spread.** The average appearance scores {r['mean']:.2f}. Half "
+                    f"of all scores are between {r['p25']:.0f} and {r['p75']:.0f}, {r['share_2_or_fewer']:.0%} are "
+                    f"2 or fewer and {r['share_10_plus']:.1%} are 10+.")
         st.altair_chart(_raincloud(r), width="stretch")
-        st.caption("Bars: the share of appearances with each score. Below: the middle 50% (box), 5th-95th "
-                   "percentile (line), median (tick), and a sample of single scores. Most appearances are "
-                   "a 1 or a 2; the average is pulled up by the rare hauls, which is why xP sits above the typical score.")
+        st.caption("The bars show how often each score happens. Underneath, the box covers the middle half of "
+                   "scores, the line covers 90% of them, the tick is the median and the dots are a sample of "
+                   "real scores. Most appearances score 1 or 2. The rare hauls pull the average up, which is "
+                   "why xP is usually higher than a typical score.")
     c = st.columns(2)
     with c[0]:
         st.markdown(f"**Linked with points ({pos})**")
         corr = pd.DataFrame([r for r in report["correlations"] if r["position"] == pos])
         if len(corr):
             st.altair_chart(_bar_chart(corr, "rho", "Rank correlation with points", signed=True), width="stretch")
-        st.caption("Spearman rank correlation of each feature with the match's points. Many of these move "
-                   "together (the 5- and 10-match averages of the same stat), so the list repeats itself.")
+        st.caption("How closely each input goes with the points scored (Spearman rank correlation). Many of "
+                   "these are near-copies of each other, like the 5- and 10-match averages of the same stat, "
+                   "so the list repeats itself.")
     with c[1]:
         st.markdown(f"**What moves this model's forecast ({pos})**")
         shap = pd.DataFrame([r for r in report["shap"] if r["position"] == pos])
         if len(shap):
             st.altair_chart(_bar_chart(shap, "mean_abs", "Average effect on xP (points)", signed=False),
                             width="stretch")
-            st.caption("SHAP for the LightGBM model: how far each feature moves a player's xP from the average, "
-                       "on average. Unlike the correlations, a feature that only repeats another gets little here.")
+            st.caption("How much each input moves a player's xP in the LightGBM model, on average (SHAP). "
+                       "Unlike the correlations, an input that just repeats another one scores low here.")
         else:
             st.info("Needs a trained LightGBM model (`xpfpl train` with LightGBM installed).")
 
@@ -972,52 +959,50 @@ def _flow_diagram() -> str:
 def render() -> None:
     st.header("How xP-FPL works")
     st.markdown(
-        "Every gameweek it predicts points for every player, then searches for the best legal squad, "
-        "XI and captain. Four steps:")
+        "Every gameweek it forecasts points for every player, then finds the best squad, XI and captain "
+        "within FPL's rules. There are four steps:")
     c = st.columns(4)
     steps = [
-        ("1. Data", "Historical player and fixture information comes from the vaastav archive, while the "
-                "current season is updated from the FPL API. **Fetch match data** updates the dataset."),
-        ("2. Features", f"For each player and fixture, the system combines recent performance statistics "
-                f"averaged over the last {', '.join(map(str, WINDOWS))} matches with team and opponent "
-                "strength, home or away status, price and position."),
-        ("3. Predict", f"A model turns those numbers into expected points (xP) per fixture - by default "
-                       f"`{config.MODEL}`, one of {len(models.NAMES)} you can train and compare. **Retrain** "
-                       "refits it on the latest data."),
-        ("4. Decide", "An optimiser picks transfers, XI, bench, captain and chips to maximise xP over the "
-                      "next few gameweeks, within FPL's rules. By default it holds one squad across those "
-                      "weeks: planning transfers week by week is an option, but it scored fewer points "
-                      "when past seasons were replayed."),
+        ("1. Data", "Past seasons come from the vaastav archive and this season from the FPL API. "
+                    "**Fetch match data** brings it up to date."),
+        ("2. Features", f"For each player and fixture it works out his recent form (averages over the last "
+                        f"{', '.join(map(str, WINDOWS))} matches), how strong both clubs are, home or away, his "
+                        "price and his position."),
+        ("3. Predict", f"A model turns those numbers into expected points (xP) for each fixture. The default "
+                       f"is `{config.MODEL}`, one of {len(models.NAMES)} you can train and compare. **Retrain** "
+                       "updates it with the latest data."),
+        ("4. Decide", "An optimiser picks the transfers, XI, bench, captain and chips with the most xP over "
+                      "the next few gameweeks. By default it keeps one squad for those weeks. You can plan "
+                      "transfers week by week instead, but that scored fewer points in replays of past seasons."),
     ]
     for slot, (title, body) in zip(c, steps):
         with slot.container(border=True):
             st.markdown(f"**{title}**  \n{body}")
-    with st.expander("How the parts fit together (the website's About page has the same diagram)"):
+    with st.expander("How it all fits together (the same diagram is on the website's About page)"):
         st.graphviz_chart(_flow_diagram(), width="stretch")
 
     st.subheader("Weekly routine")
     st.markdown(
-        "1. Once the sidebar says the gameweek is **complete** (FPL has confirmed its data, usually a few "
-        "hours after the last match): **Fetch match data**, **Fetch betting odds**, then **Retrain** "
-        "(a few minutes).\n"
-        "2. **Gameweek Review**: see how the week went and where this model was wrong.\n"
-        "3. Before the deadline: **Refresh live FPL data** for the latest prices and injury flags, then "
-        "check **Players & Fixtures** and **Markets** for team news.\n"
-        "4. **Plan Ahead**: if you've activated a chip, set it first. Add injury or rotation worries to "
-        "**Never pick**, then click **Update plan**. Prefer an alternative from **This plan (...) against the "
-        "alternatives**? **Switch to** (with a chip the advice says to PLAY, if you like) fills in "
-        "Always/Never pick and the chip for you; a move you made yourself goes in the same two boxes. "
-        "Happy with it? **Save as my GW team** (captain and "
-        "vice can be changed first); save again whenever you change your mind.\n"
-        "5. **My Team**: the saved team's likely score this week and the next few, simulated. Until you "
-        "save one it shows last week's team carried over. After the deadline it shows the team you locked "
-        "in, until the gameweek is finished; then it moves on by itself. On the website the players stay "
-        "hidden before the deadline unless the sidebar's **Website secret word** is typed in.\n"
+        "1. When the sidebar says the gameweek is **done** (FPL has checked its data, usually a few hours "
+        "after the last match), click **Fetch match data**, **Fetch betting odds**, then **Retrain**. It "
+        "takes a few minutes.\n"
+        "2. **Gameweek Review**: see how the week went and where the forecasts were wrong.\n"
+        "3. Before the deadline, click **Refresh live FPL data** for the latest prices and injury news, "
+        "then check **Team News**, **Players & Fixtures** and **Markets**.\n"
+        "4. **Plan Ahead**: if you've turned on a chip, set it first. Put any injury or rotation worries in "
+        "**Never pick**, then click **Update plan**. Under **Is the plan the right call?** you can see how it "
+        "compares with the best alternative, and **Switch to** if you prefer that one. If you've already made "
+        "a transfer yourself, put it in Always pick and Never pick. When you're happy, change the captain "
+        "if you like and click **Save as my GW team**. You can save again any time.\n"
+        "5. **My Team** shows how your saved team is likely to do this week and over the next few. Until you "
+        "save one, it shows last week's team. After the deadline it shows the team you have in FPL until the "
+        "gameweek finishes. On the website your players stay hidden before the deadline unless someone types "
+        "your **Website secret word**.\n"
         "6. Make the moves on the FPL site. The app can't make transfers for you.\n\n"
-        "**Fetch match data** and **Refresh live FPL data** both do two things. "
-        "Fetch rebuilds the saved training dataset from finished matches, so this model needs retraining "
-        "afterwards. Refresh only re-downloads what changes day to day (prices, injury flags, your team) "
-        "for the pages you're looking at. It saves nothing and needs no retraining.")
+        "**Fetch match data** and **Refresh live FPL data** do different jobs. Fetch downloads finished "
+        "matches for the model to learn from, so you need to retrain afterwards. Refresh just gets the "
+        "things that change day to day, like prices, injury news and your team. It doesn't save anything "
+        "and you don't need to retrain.")
 
     render_accuracy()
     render_models()
@@ -1028,7 +1013,7 @@ def render() -> None:
     render_tuning()
 
     st.subheader("Glossary")
-    search = st.text_input("Filter terms", placeholder="e.g. mlp, horizon, penalty")
+    search = st.text_input("Search", placeholder="e.g. mlp, horizon, hit")
     for term, text in GLOSSARY:
         if not search or search.lower() in (term + text).lower():
             with st.expander(term):
@@ -1036,16 +1021,15 @@ def render() -> None:
 
     st.subheader("Known limitations")
     st.markdown(
-        "- Chips you've activated and transfers you've made aren't visible via the FPL API until the "
-        "deadline, so set the active chip yourself.\n"
-        "- Later weeks of the plan are a route, not a commitment: they assume today's predictions and "
-        "get re-planned every week.\n"
-        "- Free transfers are estimated by replaying your season. Override them if they look wrong.\n"
-        "- Team news comes from FPL's flags and return dates and one site's press-conference summaries, "
-        "matched by name; predicted line-ups aren't read, and the press-conference rule isn't tested yet "
-        "(no history before 2026-27: `xpfpl scorecard` checks it as the season goes).\n"
-        "- Price changes are predicted from form and transfer momentum, not FPL's own progress figures "
-        "(the Prices tab shows those, and they're being logged so they can be used once there's enough "
-        "history), so treat them as a tie-breaker.\n"
-        "- Blank and double gameweeks are handled (a double's two matches add up, a blank is 0) and "
-        "tested against past seasons' doubles and blanks, but not yet live this season.")
+        "- FPL doesn't show chips you've turned on or transfers you've made until the deadline, so set the "
+        "chip yourself.\n"
+        "- Later weeks of the plan are just a rough route. They use today's forecasts and get re-planned "
+        "every week.\n"
+        "- Your free transfers are worked out from your season so far. Change the number if it looks wrong.\n"
+        "- Team news comes from FPL's injury flags and return dates and one site's press-conference "
+        "summaries. Predicted line-ups aren't used. The press-conference rule hasn't been tested yet, "
+        "because there's no history before 2026-27, so `xpfpl scorecard` checks it as the season goes.\n"
+        "- Price changes are guessed from form and transfers, not from FPL's own progress figures. The "
+        "Prices tab shows those, and they're being saved for later. Treat price changes as a tie-breaker.\n"
+        "- Blank and double gameweeks are handled and have been tested on past seasons, but not yet live "
+        "this season.")

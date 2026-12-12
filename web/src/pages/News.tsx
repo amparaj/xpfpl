@@ -136,9 +136,9 @@ export default function News() {
       </div>
 
       <Note>
-        For the next gameweek this model uses FPL's chance of playing, unless a press conference given after FPL's last
-        update says otherwise (out, doubtful or fit again); for the weeks after, FPL's return date (none before it, then a
-        75% chance for an injury and full availability after a ban) and known absences such as a loanee facing his parent club.
+        For the next gameweek this model uses FPL's chance of playing, unless a press conference since FPL's last update says
+        he's out, doubtful or fit again. For later weeks it uses FPL's expected return date: no chance before it, then 75% after
+        an injury or 100% after a ban. A loan player facing his parent club gets no chance.
       </Note>
 
       <h3>Elsewhere</h3>
@@ -146,11 +146,11 @@ export default function News() {
         {ELSEWHERE.map((e) => <li key={e.url}><a className="link" href={e.url} target="_blank" rel="noreferrer">{e.label} ↗</a></li>)}
       </ul>
       <Note>
-        FPL's news is the Premier League's own (the same text, flag and source link as in the FPL app), checked every hour.
+        FPL's news is the same text, flag and source link you see in the FPL app, checked every hour.
         Headlines come from {log.headlines_url
           ? <a className="link" href={log.headlines_url} target="_blank" rel="noreferrer">{log.headlines_name} ↗</a> : "NewsNow"}'s
-        Premier League injuries page, credited to each publisher, and are picked out by name, so check the odd one; this
-        model doesn't use them. Fantasy Football Scout's table adds return dates and sources for some players, but its terms
+        Premier League injuries page, credited to each publisher. They're matched to players by name, so the odd one may be
+        wrong. This model doesn't use them. Fantasy Football Scout's table adds return dates and sources for some players, but its terms
         don't allow copying it automatically, so it's linked rather than shown here.
       </Note>
     </>

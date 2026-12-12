@@ -58,19 +58,19 @@ export function CaptainOddsTable({ sim, captain }: { sim: Simulation; captain: n
     { key: "player", label: "Player", value: (c) => site.player.get(c.element)?.web_name ?? c.element,
       render: (c) => <>{site.player.get(c.element)?.web_name ?? c.element}{c.element === captain ? <span className="tag" style={{ marginLeft: 6 }}>C</span> : null}</> },
     { key: "mean", label: "Average", numeric: true, value: (c) => c.mean, render: (c) => pts(c.mean),
-      title: "His average points in the simulations: his xP, give or take the simulation's rounding" },
-    { key: "range", label: "Middle 80%", numeric: true, value: (c) => c.pts_p90, render: (c) => band(c.pts_p10, c.pts_p90),
-      title: "His points in the middle 80% of simulated weeks, before the armband" },
+      title: "His average points across the simulations. This should match his xP." },
+    { key: "range", label: "Likely range", numeric: true, value: (c) => c.pts_p90, render: (c) => band(c.pts_p10, c.pts_p90),
+      title: "He scores in this range 8 weeks in 10 (his own points, before doubling for the captaincy)" },
     { key: "haul", label: "10+", numeric: true, value: (c) => c.p_haul, render: (c) => pct(c.p_haul) },
     { key: "blank", label: "2 or fewer", numeric: true, value: (c) => c.p_blank, render: (c) => pct(c.p_blank) },
     { key: "best", label: "Best pick", numeric: true, value: (c) => c.p_best, render: (c) => <strong>{pct(c.p_best)}</strong>,
-      title: "How often he outscores every other option in the same simulated week" },
+      title: "How often he outscores everyone else on this list" },
   ];
   return <Table columns={columns} data={sim.captains} sort="mean" rowKey={(c) => c.element} cardSub={["range"]} cardStats={["mean", "best"]} />;
 }
 
 const CHIP_LABELS: Record<string, string> = { "3xc": "Triple Captain", bboost: "Bench Boost" };
-const CHIP_GAIN: Record<string, string> = { "3xc": "the captain's points once more", bboost: "the bench's points" };
+const CHIP_GAIN: Record<string, string> = { "3xc": "the captain's points a third time", bboost: "the bench's points" };
 
 /** One line per chip: what it would add in simulation and how often that clears the threshold. */
 export function ChipOddsList({ chips }: { chips: Record<string, ChipOdds> }) {
@@ -80,9 +80,9 @@ export function ChipOddsList({ chips }: { chips: Record<string, ChipOdds> }) {
     <ul style={{ margin: "6px 0 0" }}>
       {entries.map(([chip, o]) => (
         <li key={chip}>
-          <strong>{CHIP_LABELS[chip] ?? chip}</strong>: would add {band(o.p10, o.p90)} points ({CHIP_GAIN[chip]}, middle 80%);
-          reaches the {o.threshold}-point threshold in {pct(o.p_clear)} of simulated weeks
-          {o.p_beats_later != null && <>, and beats playing it in a later week of the plan in {pct(o.p_beats_later)}</>}.
+          <strong>{CHIP_LABELS[chip] ?? chip}</strong> would usually add {band(o.p10, o.p90)} points ({CHIP_GAIN[chip]}).
+          It clears the {o.threshold}-point bar {pct(o.p_clear)} of the time
+          {o.p_beats_later != null && <>, and beats saving it for a later week {pct(o.p_beats_later)} of the time</>}.
         </li>
       ))}
     </ul>

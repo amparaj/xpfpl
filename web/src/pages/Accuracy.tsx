@@ -22,8 +22,8 @@ export default function Accuracy() {
     <>
       <h2>How accurate is this model?</h2>
       <p className="lede">
-        This {site.meta.model} model, which is the default model, predicts each player's points (xP) before every deadline. Here it is scored on a whole season it never
-        saw in training{v ? ` (${v.season})` : ""}, and on this season's forecasts as the results come in.
+        This {site.meta.model} model forecasts each player's points (xP) before every deadline. Here it's tested on a whole season it
+        didn't learn from{v ? ` (${v.season})` : ""}, and on this season's forecasts as the results come in.
       </p>
 
       <h3>This season, forecast by forecast</h3>
@@ -177,14 +177,14 @@ function Ranges({ sim, season, live }: { sim: any; season: string; live: Row[] }
     <>
       <h3>Are the simulated ranges right?</h3>
       <p className="note" style={{ marginTop: 0 }}>
-        Every forecast also plays the gameweek thousands of times (Monte Carlo) to give each player a range and his chances
-        of 10+ and of 2 or fewer. On {season}, simulated by the same model that never saw it:
+        Every forecast also simulates the gameweek thousands of times, to give each player a likely range and his chances of 10+
+        and of 2 or fewer. Here's how those held up on {season}, with a model that hadn't seen it:
       </p>
       <Tiles tiles={[
         { label: "Scores inside the range", value: pct(sim.coverage_80),
-          note: "real scores inside the simulated middle 80% (80% if the ranges are the right width)" },
+          note: "how often a real score landed in its range (80% is right)" },
         { label: "Club totals inside", value: pct(sim.club_coverage_80),
-          note: "each club's total in each match: above 80% means a little too wide" },
+          note: "the same for each club's total in a match (above 80% means a bit too wide)" },
         { label: "Spread of points", value: `${dec(sim.spread.simulated, 1)} vs ${dec(sim.spread.actual, 1)}`,
           note: "variance of points, simulated against real" },
         ...(live.length ? [{ label: "This season", value: pct(avg("inside")),
@@ -201,11 +201,10 @@ function Ranges({ sim, season, live }: { sim: any; season: string; live: Row[] }
         </div>
       </div>
       <Note>
-        Players grouped by their simulated chance; on the dashed line a 20% chance came true 20% of the time. The simulation is
-        only as right as the xP it's built around: where this model over-forecast the top players that season, their chance of 10+
-        runs high too. Each club's line-up is drawn as a whole, so a club fields as many players as their chances of playing
-        add up to (drawn player by player, club totals came out a little wide). The simulations show risk and leave the picks alone: the team with the most expected points is the
-        same either way, as <a href={PAPER}>Ramezani &amp; Dinh (2026)</a> also found for simulated forecasts.
+        Players grouped by the chance the simulations gave them. On the dashed line, a 20% chance came true 20% of the time. The
+        simulations are only as good as the xP behind them, so where this model expected too much from the top players that
+        season, their chance of 10+ comes out too high as well. The simulations show the risk but don't change the picks. The
+        team with the most expected points is the same either way, which <a href={PAPER}>Ramezani &amp; Dinh (2026)</a> also found.
       </Note>
     </>
   );

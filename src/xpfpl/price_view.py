@@ -60,12 +60,12 @@ def _config(**extra) -> dict:
     return {
         "Progress": st.column_config.ProgressColumn(
             format="%.1f", min_value=-100, max_value=100,
-            help="FPL's progress towards this player's next price change: +100 rises, -100 falls"),
-        "Per hour": st.column_config.NumberColumn(format="%+d", help="How fast the progress is moving, per hour"),
+            help="How close he is to a price change. He rises at +100 and falls at -100."),
+        "Per hour": st.column_config.NumberColumn(format="%+d", help="How fast that's moving, per hour."),
         "Projected": st.column_config.NumberColumn(
-            format="%.1f", help="FPL's projected progress at the third price update from now"),
-        "Next update": st.column_config.TextColumn(help="FPL's likelihood of a move at the next price update"),
-        "Update after": st.column_config.TextColumn(help="... and at the one after"),
+            format="%.1f", help="Where FPL expects his progress to be three price updates from now."),
+        "Next update": st.column_config.TextColumn(help="How likely FPL thinks a move is at the next price update."),
+        "Update after": st.column_config.TextColumn(help="The same for the update after that."),
         "Net transfers (GW)": st.column_config.NumberColumn(format="%+d"),
         "Sel %": st.column_config.NumberColumn(format=DECIMAL),
         "£m": st.column_config.NumberColumn(format="%.1f"),
@@ -95,10 +95,10 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None) -> 
     c[1].metric("Falls this gameweek", falls)
     c[2].metric(f"Close to a rise ({NEAR}+)", int((now["pct"] >= NEAR).sum()))
     c[3].metric(f"Close to a fall ({NEAR}+)", int((now["pct"] <= -NEAR).sum()))
-    st.caption("Progress is FPL's own figure (bootstrap-static, new in 2026-27): a player rises at +100 and falls at "
-               "-100, at one of FPL's price updates (usually overnight UK time). 'Per hour' is how fast it's moving, "
-               "'Next update' and 'Update after' FPL's likelihood of a move at the coming updates. This tab is as "
-               "fresh as the last 'Refresh live FPL data'.")
+    st.caption("Progress is FPL's own figure, new in 2026-27. A player rises when it reaches +100 and falls at "
+               "-100, at one of FPL's price updates (usually overnight, UK time). 'Per hour' is how fast it's "
+               "moving. 'Next update' and 'Update after' are how likely FPL thinks a move is. This tab is as up "
+               "to date as your last 'Refresh live FPL data'.")
 
     if me is not None:
         st.markdown("**Your squad**")
@@ -125,9 +125,9 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None) -> 
             c: st.column_config.NumberColumn(format="%.1f") for c in ("Bought", "Selling")}, **{
             c: st.column_config.NumberColumn(format="%+.1f") for c in ("Selling if he rises", "Selling if he falls")}))
         value = sum(me.squad.values())
-        st.caption(f"Squad selling value £{value:.1f}m + £{me.bank:.1f}m in the bank. You keep half of a rise (rounded "
-                   "down to £0.1m), so a rise only adds to the selling price every second time; a fall below what "
-                   "you paid costs the full £0.1m.")
+        st.caption(f"Your squad would sell for £{value:.1f}m, plus £{me.bank:.1f}m in the bank. You only keep half "
+                   "of a rise (rounded down to £0.1m), so your selling price only goes up every second rise. A "
+                   "fall below what you paid costs the full £0.1m.")
 
     cols = ["name", "Team", "Pos", "price", "pct", "rate", "projected", "next_update", "after_that",
             "net_event", "selected", "gw_change", "xp"]
@@ -151,8 +151,8 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None) -> 
         log = pd.DataFrame({"t": pd.NaT, "gw": bs_gw(bs), "id": moved["id"], "code": moved["code"], "name": moved["name"],
                             "team_code": moved["team_code"], "pos": moved["pos"],
                             "from": moved["cost"] - moved["change_event"], "to": moved["cost"]})
-        st.caption("The hourly price log isn't available (the Action hasn't run yet, or you're offline): these are "
-                   "this gameweek's moves from FPL, without times.")
+        st.caption("The hourly price log isn't available (it hasn't run yet, or you're offline), so these are "
+                   "just this gameweek's moves from FPL, without times.")
     code_team = {t_["code"]: t_["id"] for t_ in bs["teams"]}
     log["t"] = pd.to_datetime(log["t"], utc=True)
     log = log.assign(when=log["t"].dt.tz_convert("Europe/London").dt.strftime("%a %d %b"),
@@ -172,11 +172,11 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None) -> 
                        "To £m": st.column_config.NumberColumn(format="%.1f")})
     if state:
         st.caption(f"Logged by the hourly price Action (last run {pd.Timestamp(state['updated']).tz_convert('Europe/London'):%a %d %b %H:%M} UK). "
-                   "A move's day is the run that first saw it; moves without a day were made before the log started.")
+                   "Each move is dated by the first run that saw it. Moves with no date happened before the log started.")
 
     st.markdown("**A player's progress, last three days**")
     if not state or not state.get("times"):
-        st.caption("Needs the hourly price Action's log.")
+        st.caption("This needs the hourly price log, which isn't available.")
         return
     label = {r.id: f"{r.name} ({team_short.get(r.team, '')}, £{r.cost / 10:.1f})" for r in now.itertuples()}
     tracked_players = {p["id"]: p for p in state["players"]}
@@ -198,4 +198,4 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None) -> 
                          alt.Tooltip("progress:Q", title="Progress", format=".1f")])
              + alt.Chart(rule).mark_rule(strokeDash=[4, 4], color="#8a8984").encode(y="y:Q"))
     st.altair_chart(chart, width="stretch")
-    st.caption("Dashed lines: +100 (rise) and -100 (fall). The progress usually resets to near 0 after a move.")
+    st.caption("The dashed lines are +100 (rise) and -100 (fall). Progress usually drops back to about 0 after a move.")
