@@ -138,7 +138,7 @@ def test_calendar_plays_every_expiring_chip_and_names_the_second_set():
     lines = chips.calendar_lines(rows, 13)
     fh = next(x for x in lines if x.startswith("Free Hit"))
     assert "play in GW18" in fh and "expires after GW19" in fh and "second Free Hit arrives in GW20" in fh
-    assert "past the plan's horizon" in fh
+    assert "beyond the plan" in fh
     v = {x.chip: x for x in chips.verdicts(advice, _available(13), 13, calendar=cal)}
     assert "Planned for GW17 (11.7 vs 10.8 now)" in v["bboost"].detail
     assert "Planned for GW18" in v["freehit"].detail and "must be played by GW19" in v["freehit"].detail

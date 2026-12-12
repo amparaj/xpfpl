@@ -287,8 +287,8 @@ export default function MarketsPage() {
           <h3>Match by match</h3>
           <Table columns={matchColumns} data={matches} rowKey={(m) => m.slug} cardSub={["ko"]} cardStats={["home", "draw", "away"]} />
           <Note>
-            The market's goals are the expected goals for each side that best fit all of a match's goal markets at once
-            (result, totals, team totals, both teams to score). "This model" and "Ours" come from this model's own club
+            The market's goals are worked out from all of a match's goal markets together: the result, total goals, each
+            side's goals and both teams to score. "This model" and "Ours" come from this model's own club
             ratings{isLive ? ` for GW${site.meta.next_gw}` : " before that gameweek"}.
           </Note>
           <Movement key={`${season}-${pick}`} matches={matches} end={deadline} histories={histories} />
@@ -370,13 +370,12 @@ function MarketAccuracy({ data }: { data: Row[] }) {
     <>
       <Table columns={columns} data={seasons} rowKey={(r) => r.season} cardSub={["matches"]}
              cardStats={sources.map((s) => `result_log_loss_${s.key}`)} />
-      <Note>Lower is better in every column, and the best of each group is in bold. "Polymarket" is Polymarket at each FPL deadline
-        (from 2024-25); "Bookmakers" is the average bookmaker price shortly before each round (Friday afternoon for a weekend,
-        Tuesday for midweek), from <a href="https://football-data.co.uk/">Football-Data.co.uk</a>; "This model's ratings" is this
-        model's club-strength fit as it stood then. Each season scores every source on the same matches.
-        The result columns score the home win / draw / away win chances. Log loss is the one to go by: it counts only the chance
-        given to what actually happened, so it separates a better forecast from a worse one in fewer matches than the ranked
-        probability score. 1.099 is what "a third each" would score.</Note>
+      <Note>Lower is better in every column, and the best in each group is in bold. Polymarket prices are taken at each FPL
+        deadline (from 2024-25). Bookmakers is the average bookmaker price shortly before each round, from{" "}
+        <a href="https://football-data.co.uk/">Football-Data.co.uk</a>. This model's ratings are its club strengths as they stood at
+        the time. Every source is scored on the same matches each season. Log loss is the one to go by. It only looks at the
+        chance given to the result that happened, and it tells a better forecast from a worse one in fewer matches. Guessing a
+        third each would score 1.099.</Note>
     </>
   );
 }

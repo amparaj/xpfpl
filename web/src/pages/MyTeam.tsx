@@ -30,7 +30,7 @@ function Transfers({ moves, hits }: { moves: { out: number; in: number }[]; hits
   };
   return (
     <>
-      <p style={{ margin: "0 0 8px" }}>{moves.length} transfer{moves.length === 1 ? "" : "s"}{hits ? `, −${4 * hits} in penalties` : ", no penalties"}</p>
+      <p style={{ margin: "0 0 8px" }}>{moves.length} transfer{moves.length === 1 ? "" : "s"}{hits ? `, −${4 * hits} in hits` : ", no hits"}</p>
       <ol className="transfers">
         {moves.map((t) => (
           <li key={`${t.out}-${t.in}`} className="transfer">
@@ -56,7 +56,7 @@ function Settings({ settings, locked }: { settings: PlanSettings; locked: boolea
     ["Chip", s.chip ? CHIP_NAMES[s.chip] ?? s.chip : "None"],
     ["Free transfers", `${s.free_transfers}${s.free_transfers_estimated ? " (estimated)" : ""}`],
     ["Bank", money(s.bank)],
-    ["Max penalties", String(s.max_hits)],
+    ["Max hits", String(s.max_hits)],
     ["Week-by-week planning", s.plan_transfers ? "On" : "Off"],
     ["Value price rises", s.value_prices ? "On" : "Off"],
     ["Always pick", names(s.must_have)],
@@ -140,15 +140,15 @@ export default function MyTeamPage() {
       note: team ? `captain doubled${chip === "3xc" ? " (tripled)" : ""}${chip === "bboost" ? ", bench included" : ""}` : "expected points, as the week is scored" },
     ...(first.points ? [
       { label: "Likely range", value: band(first.points.p10, first.points.p90),
-        note: `the middle 80% of simulated scores; median ${Math.round(first.points.p50)}` },
-      ...(first.target != null ? [{ label: `Chance of ${first.target}+`, value: pct(first.p_target), note: "in the simulated weeks" }] : []),
+        note: `8 weeks in 10 land here; median ${Math.round(first.points.p50)}` },
+      ...(first.target != null ? [{ label: `Chance of ${first.target}+`, value: pct(first.p_target), note: "from the simulations" }] : []),
     ] : []),
     ...(later ? [{ label: `${span} forecast`, value: `${int(data.total.xp)} xP`,
       note: "every week added up, after any transfer hits" +
         (data.total.points ? `; likely ${band(data.total.points.p10, data.total.points.p90)}` : "") }] : []),
     ...(a ? [{ label: "The transfers", value: `${signed(a.xp, 0)} xP`,
-      note: `over ${span}, after transfer hits, against keeping the GW${data.gw - 1} squad` +
-        (a.p_better != null ? `; ahead in ${pct(a.p_better)} of simulated weeks` : "") }] : []),
+      note: `over ${span} after hits, compared with keeping the GW${data.gw - 1} squad` +
+        (a.p_better != null ? `; better in ${pct(a.p_better)} of simulations` : "") }] : []),
   ];
 
   const weekColumns: Column<MyWeekNumbers>[] = [
@@ -231,8 +231,8 @@ export default function MyTeamPage() {
                      ? ` · ${band(r.pts_p10, r.pts_p90)}` : ` · ${money(site.player.get(p)?.now_cost)}`}</span></>;
                  }} />
           <p className="note">
-            xP is each player's expected points for GW{week.gw}{week.gw === data.gw ? ", then the middle 80% of his simulated points" : ""}.
-            The fixture is shaded by FPL's difficulty rating, and a number in the corner is FPL's chance of playing.
+            Each player shows his xP for GW{week.gw}{week.gw === data.gw ? ", then the range he scores in 8 weeks out of 10" : ""}.
+            Darker fixtures are harder, and a number in the corner is FPL's chance of him playing.
             {later && " Later transfers aren't picked yet, so later weeks keep the same 15."}
           </p>
         </div>
@@ -248,13 +248,13 @@ export default function MyTeamPage() {
           {!team ? <p className="muted" style={{ margin: 0 }}>Who comes in and out is hidden until the deadline.</p>
             : team.transfers.length > 0
             ? <Transfers moves={team.transfers} hits={team.hits} />
-            : <p className="muted" style={{ margin: 0 }}>{team.source === "carried" ? "None: last week's team carried over." : "No transfers this week."}</p>}
+            : <p className="muted" style={{ margin: 0 }}>{team.source === "carried" ? "None yet. This is last week's team." : "No transfers this week."}</p>}
           {a && (
             <p style={{ marginBottom: 0 }}>
-              {!team || team.transfers.length > 0 ? <>Worth <strong>{signed(a.xp, 1)} xP</strong></> : <>Against last week's squad: {signed(a.xp, 1)} xP</>} over {span} after
-              transfer hits, against keeping the GW{data.gw - 1} squad with its best XI and captain each week.
-              {a.p_better != null && <> In the same simulated weeks (the same goals, injuries and clean sheets for both) the new team is ahead
-                in {pct(a.p_better)} of them, by {signed(a.p10 ?? 0, 0)} to {signed(a.p90 ?? 0, 0)} points in the middle 80%.</>}
+              {!team || team.transfers.length > 0 ? <>These transfers are worth <strong>{signed(a.xp, 1)} xP</strong></> : <>Compared with last week's squad: {signed(a.xp, 1)} xP</>} over {span}{" "}
+              after hits, compared with keeping the GW{data.gw - 1} squad.
+              {a.p_better != null && <> Played out in the same simulated weeks, the new team does better {pct(a.p_better)} of the
+                time. 8 times in 10 the difference is between {signed(a.p10 ?? 0, 0)} and {signed(a.p90 ?? 0, 0)} points.</>}
             </p>
           )}
         </div>
@@ -270,9 +270,9 @@ export default function MyTeamPage() {
         <div className="card">
           <h3 style={{ marginTop: 0 }}>How GW{numbers.gw} could go</h3>
           <p style={{ marginTop: 0 }}>
-            In the middle 80% of simulated weeks the team scores <strong>{band(numbers.points.p10, numbers.points.p90)}</strong> (median{" "}
-            {Math.round(numbers.points.p50)}, average {pts(numbers.points.mean)}: a little above the xP because the simulation plays the
-            auto-subs and the vice-captain).
+            In 8 simulated weeks out of 10 the team scores <strong>{band(numbers.points.p10, numbers.points.p90)}</strong> (median{" "}
+            {Math.round(numbers.points.p50)}, average {pts(numbers.points.mean)}). The average is a bit above the xP because the
+            simulations also count auto-subs and the vice-captain.
           </p>
           <ScoreChart spread={numbers.points} forecast={numbers.xp} gw={numbers.gw} />
           {later && data.total.points && <>
@@ -285,16 +285,16 @@ export default function MyTeamPage() {
 
       {data.field && (
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Against the field, GW{data.field.gw}</h3>
+          <h3 style={{ marginTop: 0 }}>Against the average manager, GW{data.field.gw}</h3>
           <p style={{ marginTop: 0 }}>
-            In the same simulated weeks the team beats the average manager in <strong>{pct(data.field.p_beat)}</strong> of them, by{" "}
-            {signed(data.field.p10, 0)} to {signed(data.field.p90, 0)} points in the middle 80% (a swing of ±{dec(data.field.sd, 1)}).
-            The average margin, {signed(data.field.margin, 1)}, is by this model's own xP, which rates the crowd's players lower than its
-            own picks: read the chance and the spread rather than the average.
+            The team beats the average manager in <strong>{pct(data.field.p_beat)}</strong> of simulated weeks. 8 times in 10 it
+            finishes between {signed(data.field.p10, 0)} and {signed(data.field.p90, 0)} points ahead (a swing of ±{dec(data.field.sd, 1)}).
+            The average gap of {signed(data.field.margin, 1)} uses this model's own xP, which rates its own picks above the crowd's,
+            so the chance and the range are more trustworthy than the average.
           </p>
           {team?.field && (
             <div className="field-grid">
-              {([["threats", "Popular players I'm under the field on"], ["differentials", "My differentials"]] as const).map(([key, title]) => (
+              {([["threats", "Popular players I don't have (or don't start)"], ["differentials", "My differentials"]] as const).map(([key, title]) => (
                 <div key={key}>
                   <strong>{title}</strong>
                   <div className="chips" style={{ marginTop: 6 }}>
@@ -313,10 +313,10 @@ export default function MyTeamPage() {
             </div>
           )}
           <p className="note">
-            Display only: the team is still picked for the most expected points. The field is every player's points times his
-            effective ownership (EO), the share of managers counting them, a captain twice: ownership times his chance of playing,
-            scaled to 11 starters a manager, plus an estimated captaincy share (FPL publishes it only after the deadline). A popular
-            player I don't own costs ground when he hauls; a differential gains it.
+            For information only. The team is still picked for the most expected points, not for rank. EO (effective ownership)
+            is the share of managers who get a player's points, counting a captain twice. It's worked out from ownership, his
+            chance of playing and a guess at captaincy, since FPL only publishes that after the deadline. When a popular player I
+            don't own scores big, I lose ground. When a differential does, I gain it.
           </p>
         </div>
       )}
@@ -330,8 +330,8 @@ export default function MyTeamPage() {
         <h3>Captain options, GW{data.gw}</h3>
         <CaptainOddsTable sim={{ sims: data.sims, points: first.points, captains: team.captains, chips: {} }} captain={team.weeks[0].captain} />
         <p className="note">
-          Each option's own points in the simulations, before the armband. Best pick: how often he outscores every other option
-          in the same simulated week.
+          Points are the player's own, before doubling for the captaincy. <strong>Best pick</strong> is how often he outscores
+          everyone else on the list.
         </p>
       </>}
 

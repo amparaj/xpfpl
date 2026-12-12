@@ -260,10 +260,10 @@ function Week({ gw, seasons }: { gw: number; seasons: string[] }) {
                  data={playedLines} sort="points" rowKey={(l) => l.element} limit={40}
                  cardSub={["team", "pos", "opp"]} cardStats={hasXp ? ["points", "xp"] : ["points", "minutes"]} />
           <Note>
-            {hasXp && <>xP here is {data.xp_source}. </>}A red % tag is the injury flag FPL showed before the deadline, where one
-            was recorded. Prices (£m) are as they stood during the gameweek.
-            {hasMidweek && <> Midweek is his minutes in his club's cup or European match before this gameweek
-              (0: in the squad but not used; – : his club had no midweek match).</>}
+            {hasXp && <>xP here is {data.xp_source}. </>}A red % tag is the injury flag FPL showed before the deadline, if one
+            was recorded. Prices (£m) are from that gameweek.
+            {hasMidweek && <> Midweek is how many minutes he played in a cup or European match before this gameweek. 0 means
+              he was in the squad but didn't come on, and – means his club didn't play one.</>}
           </Note>
         </>
       )}

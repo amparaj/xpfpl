@@ -50,7 +50,11 @@ MODEL = "ensemble"
 HORIZON = 3                # gameweeks to look ahead
 DISCOUNT = 0.8             # weight of GW t+k relative to GW t is DISCOUNT**k (later predictions are less certain)
 BENCH_WEIGHT = 0.05        # value of bench points (they only count via auto-subs)
-FT_VALUE = 3.0             # xP value of rolling a free transfer to next week
+FT_VALUE = 3.0             # xP value of rolling a free transfer to next week (at most; see the floor)
+# When one more free transfer would buy less than FT_VALUE this week (nothing else needs fixing),
+# rolling is worth only that, but never less than this floor (optimise.rolled_ft_value).
+# A floor >= FT_VALUE switches it off: rolling is then always worth FT_VALUE.
+FT_VALUE_FLOOR = 3.0
 MAX_HITS = 0               # extra transfers beyond the free allowance, at -4 points each
 PLAN_TRANSFERS = False     # plan a squad per gameweek across the horizon, not one squad held throughout
 PRICE_WEIGHT = 1.0         # xP per £m of expected price change (0 = ignore price rises entirely)

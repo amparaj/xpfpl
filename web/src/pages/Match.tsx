@@ -114,7 +114,7 @@ export default function Match({ gw, fixture, back, score, week: liveWeek, childr
       {children}
       {file === undefined && <Loading />}
       {file !== undefined && !data && (
-        <p>No shot data for this match yet: it arrives a few hours to a day or two after the match, with the next <code>xpfpl fetch</code>.</p>
+        <p>There's no shot data for this match yet. It usually arrives between a few hours and a couple of days after the match.</p>
       )}
       {data && (
         <Tiles tiles={[
@@ -136,10 +136,10 @@ export default function Match({ gw, fixture, back, score, week: liveWeek, childr
       {data?.stats && <TeamStats stats={stats} home={fx.home} away={fx.away} />}
       <Odds markets={markets} fixture={fixture} homeScore={fx.home_score} awayScore={fx.away_score} />
       {week && <Players week={week} fixture={fixture} players={data?.players} home={fx.home} />}
-      {data && <Note>Match data: {file?.source}. Expected goals (xG) is the chance a shot like that is scored, from where and how it
-        was taken; xG on target (xGOT) is the same once it's on target, knowing where it was placed.
-        {" "}Where the source leaves a shooter out, it's taken from FotMob's own match page, or failing that worked out from the
-        players' match stats (their shots, goals, xG and xGOT), which the hover says.</Note>}
+      {data && <Note>Match data from {file?.source}. Expected goals (xG) is the chance a shot like that goes in, based on where and
+        how it was taken. xG on target (xGOT) also takes into account where on goal it was aimed.
+        {" "}When the data doesn't say who took a shot, it's filled in from FotMob's match page or worked out from the players'
+        stats. The hover tells you when that's happened.</Note>}
     </>
   );
 }
@@ -226,8 +226,8 @@ function ShotMap({ shots, home, away }: { shots: Placed[]; home: string; away: s
       ]} />
       <Chart make={make} height={320} ariaLabel="Shot map: where each shot was taken, sized by its expected goals" />
       <p className="note" style={{ marginTop: 0 }}>
-        One circle per shot, where it was taken. The bigger the circle, the better the chance (xG). Solid circles are goals;
-        hover (or tap) any circle for the player, minute, outcome and how the chance came about.
+        Each circle is a shot, placed where it was taken. Bigger circles were better chances (xG), and solid ones are goals.
+        Hover over (or tap) a circle for the player, minute and what happened.
       </p>
     </div>
   );
@@ -268,8 +268,7 @@ function OnGoal({ shots, home, away }: { shots: Placed[]; home: string; away: st
       {reached.length ? <Chart make={make} height={240} ariaLabel="Shots on target placed on the goal frame" />
         : <p className="muted">No shots on target.</p>}
       <p className="note" style={{ marginTop: 0 }}>
-        Both sides' shots on the same goal, as the shooter sees it. Size is xG on target (how likely a shot placed there is to go
-        in); solid circles are goals.
+        Both sides' shots on one goal, as the shooter sees it. Bigger circles were harder to save, and solid ones are goals.
       </p>
     </div>
   );
@@ -334,8 +333,8 @@ function Timeline({ shots, momentum, home, away }: {
       <Chart make={make} height={240} ariaLabel={view === "xg" ? "Expected goals built up over the match" : "Momentum by minute"} />
       <p className="note" style={{ marginTop: 0 }}>
         {view === "xg"
-          ? "Each step is a shot, as big as its xG; dots are goals. Hover for the shot."
-          : `FotMob's momentum: which side was on top each minute (up: ${home}, down: ${away}). Dots are goals.`}
+          ? "Each step up is a shot, sized by its xG. Dots are goals. Hover for details."
+          : `FotMob's momentum: which side was on top each minute (up is ${home}, down is ${away}). Dots are goals.`}
       </p>
     </div>
   );
@@ -367,8 +366,8 @@ function TeamStats({ stats: raw, home, away }: { stats: Record<string, [number |
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Team stats</h3>
-      <p className="note" style={{ marginTop: 0 }}>Field tilt: each side's share of the passes played in the opposition half, i.e. how much
-        of the match was played in its attacking half. Hover a row for the exact numbers.</p>
+      <p className="note" style={{ marginTop: 0 }}>Field tilt is each side's share of the passes played in the other team's half. It shows
+        who spent more of the match attacking. Hover over a row for the exact numbers.</p>
       <div className="versus">
         <div className="versus-head"><Club id={home} /><Club id={away} /></div>
         {shown.map(([key, label, digits = 0]) => {
@@ -428,8 +427,8 @@ function Odds({ markets, fixture, homeScore, awayScore }: {
         </table>
       </div>
       <p className="note">
-        The ✓ marks what happened. Log loss scores a forecast only on the chance it gave to that result (lower is better).
-        See Markets for the season's scores.
+        The ✓ marks what happened. Log loss scores each forecast on the chance it gave that result. Lower is better.
+        Markets has the scores for the whole season.
       </p>
     </div>
   );
@@ -500,7 +499,7 @@ function Players({ week, fixture, players, home }: {
       <Table columns={lines.some((l) => l.xp !== null) ? columns : columns.filter((c) => c.key !== "xp" && c.key !== "diff")}
              data={shown} sort="points" rowKey={(l) => l.element}
              cardSub={["team", "pos", "minutes"]} cardStats={lines.some((l) => l.xp !== null) ? ["points", "xp"] : ["points", "xg"]} />
-      <Note>Everyone who played. FPL columns are FPL's own; the rest are the match data's.
+      <Note>Everyone who played. The FPL columns come from FPL, and the rest from the match data.
         {double && " In a double gameweek xP covers both matches, so Points − xP is left blank."}</Note>
     </>
   );

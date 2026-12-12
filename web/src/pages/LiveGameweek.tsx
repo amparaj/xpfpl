@@ -103,7 +103,7 @@ function Overview({ live }: { live: Live | null | undefined }) {
     label, value: `${int(t.points)} pts`,
     note: <>
       against a forecast of {t.forecast === null ? "–" : int(t.forecast)}
-      {t.settled ? <>: {beat(t.difference)}{t.percentile !== null && <>, better than {pct(t.percentile)} of its simulated weeks</>}</>
+      {t.settled ? <>: {beat(t.difference)}{t.percentile !== null && <>, better than {pct(t.percentile)} of the simulated weeks</>}</>
         : <>; {t.still_to_play} still to play ({pts(t.still_xp)} xP to come)</>}
       {" "}(before transfer hits). <a href={href}>See the team</a>
     </>,
@@ -115,9 +115,9 @@ function Overview({ live }: { live: Live | null | undefined }) {
       { label: "Players expected to feature", value: `${signed(week.bias)} a player`,
         note: `scored ${pts(week.points)} each against ${pts(week.xp)} xP (${week.n} players whose matches are over)` },
       ...(week.inside != null ? [{ label: "Inside their range", value: pct(week.inside),
-        note: <>of those scores landed in the middle 80% of simulated scores: about 80% is right</> }] : []),
+        note: <>of those scores landed inside the player's range (about 80% is right)</> }] : []),
       ...(week.hauls != null ? [{ label: "Hauls (10+)", value: `${week.hauls} vs ${dec(week.hauls_expected, 1)}`,
-        note: <>against the number the forecast's chances add up to; 2 or fewer: {week.blanks} vs {dec(week.blanks_expected, 0)}</> }] : []),
+        note: <>against how many the forecast expected. 2 or fewer: {week.blanks} vs {dec(week.blanks_expected, 0)}</> }] : []),
     ] : []),
   ];
 
@@ -142,15 +142,15 @@ function Overview({ live }: { live: Live | null | undefined }) {
     ...(picked ? [{ key: "role", label: "Picked", value: (r: PickRow) => r.role ?? "" } as Column<PickRow>] : []),
     { key: "xp", label: "xP", numeric: true, value: (r) => r.xp, render: (r) => pts(r.xp), title: `This model's forecast for GW${gw}, saved before the deadline` },
     { key: "range", label: "Range", numeric: true, value: (r) => r.pts_p90, render: (r) => band(r.pts_p10, r.pts_p90),
-      title: "The middle 80% of his simulated scores" },
+      title: "Where he was expected to score 8 weeks in 10" },
     { key: "points", label: "Points", numeric: true, value: (r) => (picked ? r.points * (r.multiplier ?? 1) : r.points),
       render: (r) => !picked || r.counted ? <strong>{int(r.points * (picked ? r.multiplier ?? 1 : 1))}</strong> : <span className="muted">{int(r.points)}</span>,
-      title: picked ? "As counted: captain doubled, the bench not counted (unless subbed on or Bench Boost)" : undefined },
+      title: picked ? "As counted for the team: captain doubled, bench not counted unless subbed on or with Bench Boost" : undefined },
     { key: "mins", label: "Mins", numeric: true, value: (r) => r.minutes,
       render: (r) => settled(r) || r.minutes ? int(r.minutes) : <span className="muted">{STATE[r.state]}</span> },
     { key: "diff", label: "Diff", numeric: true, value: (r) => (settled(r) ? r.error : null),
       render: (r) => settled(r) ? <span className={r.error >= 0 ? "good" : "bad"}>{signed(r.error, 1)}</span> : null,
-      title: "His points minus his xP (before the armband), once his matches are over" },
+      title: "His points minus his xP (not doubled for the captain), once his matches are over" },
     { key: "verdict", label: "Mainly", value: (r) => r.verdict ?? "",
       render: (r) => r.verdict ? <span className={`tag${r.verdict === "News changed" ? " warn" : ""}`}>{r.verdict}</span> : null,
       title: "The biggest of the three parts of the difference (see below)" },
@@ -175,13 +175,13 @@ function Overview({ live }: { live: Live | null | undefined }) {
   const name = (e: number) => byId.get(e)?.name ?? site.player.get(e)?.web_name ?? String(e);
   const lessonItems: { key: keyof typeof live.lessons; title: string; text: ReactNode; show: (r: Row | undefined) => string }[] = [
     { key: "backed", title: "The chances back it up",
-      text: "Beat their xP by 3+ with good chances (xG + xA of 0.6 or more). Worth a look: this model sees one match of it, so their next xP rises only a little.",
+      text: "Beat their xP by 3+ and had good chances (xG + xA of 0.6 or more). Worth a look. The model only sees it as one match, so their next xP only goes up a little.",
       show: (r) => r ? `${int(r.points)} pts, ${dec(r.expected_goals + r.expected_assists)} xG+xA` : "" },
     { key: "lucky", title: "Returns from little",
-      text: "Beat their xP by 3+ mostly through finishing, from under 0.3 xG + xA. Don't chase on this alone.",
+      text: "Beat their xP by 3+ mostly through finishing, from under 0.3 xG + xA. Don't buy them on this alone.",
       show: (r) => r ? `${int(r.points)} pts, ${dec(r.expected_goals + r.expected_assists)} xG+xA` : "" },
     { key: "unlucky", title: "Chances without the points",
-      text: "0.7+ xG + xA in 60+ minutes and 3 points or fewer: the underlying numbers were there.",
+      text: "Had 0.7+ xG + xA in 60+ minutes but scored 3 points or fewer. The chances were there.",
       show: (r) => r ? `${int(r.points)} pts, ${dec(r.expected_goals + r.expected_assists)} xG+xA` : "" },
     { key: "minutes", title: "Watch their place",
       text: "Fit at the deadline and given 80%+ to play, but didn't start. Check the team news before picking them.",
@@ -197,15 +197,15 @@ function Overview({ live }: { live: Live | null | undefined }) {
     <>
       <h2 className="live-title">Live Gameweek: GW{gw} <StatusBadge live={live} /></h2>
       <p className="lede">
-        GW{gw} as it happens, against this {live.model} model's forecast saved before the deadline ({when(live.deadline)}):
-        who beat it or fell short, and why. {live.done} of {live.total} matches over{finished ? "" : " so far"}; updated {when(live.generated)}.
+        GW{gw} as it happens, compared with this {live.model} model's forecast from before the deadline ({when(live.deadline)}).
+        Who beat it, who fell short, and why. {live.done} of {live.total} matches over{finished ? "" : " so far"}. Updated {when(live.generated)}.
         The <a href="#next">next gameweek</a> is planned on its own page.
       </p>
       {(madeBefore || staleTeam) && (
         <p className="note">
           {madeBefore && <>This forecast was saved {madeBefore} before the deadline. </>}
           {staleTeam && <><span className="tag warn"><a href="#model-team">This Model's Team</a> was picked {teamBefore} before the deadline</span>
-            {" "}and not picked again since, so it missed any team news in between.</>}
+            {" "}and never updated, so it missed any team news in between.</>}
         </p>
       )}
 
@@ -250,9 +250,9 @@ function Overview({ live }: { live: Live | null | undefined }) {
           <Chart make={partsChart} height={30 + (1 + Object.keys(week.positions ?? {}).length) * 70}
                  ariaLabel="Points minus xP per player, split into minutes, finishing and the rest, overall and by position" />
           <p className="note">
-            Every player expected to feature whose matches are over: points minus xP, per player, split into three parts that add up to it.
+            How far players beat or missed their xP on average, for everyone expected to play whose matches are over. It's split into three parts that add up.
             {PARTS.map((p) => <span key={p.key}> <strong>{p.label}</strong>: {p.what}.</span>)}
-            {" "}Finishing evens out over a season. A minutes or "rest" part that stays on one side week after week is what to fix in this model.
+            {" "}Finishing evens out over a season. If minutes or "the rest" stay on one side week after week, the model needs fixing.
           </p>
         </div>
       )}

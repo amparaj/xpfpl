@@ -158,9 +158,9 @@ def _clean_sheet(table: pd.DataFrame, side: str) -> pd.Series:
 
 def render(bs: dict, fixtures: list[dict]) -> None:
     st.subheader("What the betting markets think")
-    st.caption("Prediction-market prices from Polymarket: a price of 0.62 means the market "
-               "gives it a 62% chance. **Market Odds** are those prices; **Our Odds** are this model's own "
-               "team ratings. Match markets usually open about a week before kick-off.")
+    st.caption("Prices from the Polymarket prediction market. A price of 0.62 means the market gives it a 62% "
+               "chance. **Market Odds** are those prices, and **Our Odds** come from this model's own team ratings. "
+               "Match markets usually open about a week before kick-off.")
     season = api.current_season(bs)
     names = {t["code"]: t["short_name"] for t in bs["teams"]}
     saved, saved_scorers = markets.load()
@@ -168,7 +168,7 @@ def render(bs: dict, fixtures: list[dict]) -> None:
 
     options = _gameweeks(saved, season, live)
     if not options:
-        st.info("No market data yet. Click **Fetch betting odds** in the sidebar (a few minutes the first time).")
+        st.info("There's no market data yet. Click **Fetch betting odds** in the sidebar. It takes a few minutes the first time.")
         return
     if not len(live):
         st.info("Polymarket hasn't listed the next gameweek's matches yet (they usually appear about a week "
@@ -257,9 +257,9 @@ def _render_upcoming_table(table: pd.DataFrame) -> None:
             "volume": "Traded $"}
     shown = shown[[c for c in cols if c in shown]].rename(columns=cols)
     st.dataframe(shown, hide_index=True, width="stretch", column_config=_formats(shown))
-    st.caption("xG = expected goals. The Market Odds figure comes from fitting a Poisson model to every goal "
-               "market for the match at once (result, total goals, each side's goals, both teams to score). "
-               "CS = clean sheet (Market Odds).")
+    st.caption("xG is expected goals and CS is the chance of a clean sheet. The Market Odds numbers are worked out "
+               "from all of the match's goal markets together: the result, total goals, each side's goals and both "
+               "teams to score.")
 
 
 def _render_result_check(table: pd.DataFrame) -> None:
@@ -309,9 +309,8 @@ def _render_result_check(table: pd.DataFrame) -> None:
     st.markdown("**The odds against what happened: expected goals**")
     st.dataframe(goals.style.apply(colour, axis=0), hide_index=True, width="stretch",
                  column_config=_formats(goals))
-    st.caption("xG = expected goals. Market Odds and Our Odds are the forecasts at the deadline; Actual is the xG "
-               "each side created in the match. 'Outcome' names whichever "
-               "forecast missed the actual xG by less, over both sides.")
+    st.caption("xG is expected goals. Market Odds and Our Odds are the forecasts at the deadline, and Actual is "
+               "the xG each side created in the match. 'Outcome' says which forecast came closer.")
 
     n, k = len(table), max(int(known.sum()), 1)
     cs_home, cs_away = (table["goals_away"] == 0).astype(float), (table["goals_home"] == 0).astype(float)
@@ -328,10 +327,10 @@ def _render_result_check(table: pd.DataFrame) -> None:
     for c, (label, (market, ours)) in zip(cols, week.items()):
         c.metric(f"{label} (Market Odds)", f"{market:.3f}", f"{market - ours:+.3f} vs Our Odds ({ours:.3f})",
                  delta_color="inverse")
-    st.caption("How the week went; lower is better for all three. Result log loss scores the chance each gave "
-               "the actual result; xG error is the average miss against the real xG per side; the clean-sheet "
-               "Brier score compares each clean-sheet chance with whether the side kept one. One gameweek is ten "
-               "matches, so expect it to swing: the season table at the bottom is the fair test.")
+    st.caption("How each forecast did this week. Lower is better for all three. Result log loss looks at the chance "
+               "given to the actual result. xG error is the average miss against each side's real xG. The "
+               "clean-sheet Brier score checks each clean-sheet chance against whether it was kept. One week is "
+               "only ten matches, so it swings a lot. The season table at the bottom is the fair test.")
 
 
 def _render_team_charts(table: pd.DataFrame, names: dict[int, str], played: bool) -> None:
@@ -358,12 +357,12 @@ def _render_team_charts(table: pd.DataFrame, names: dict[int, str], played: bool
                                   "Expected goals scored", ".2f"), width="stretch")
     if played:
         cs = rows["actual_cs"]
-        st.caption(f"Actual (black diamond): a clean sheet is 100% if kept and 0% if not ({int(cs.sum())} of "
-                   f"{len(cs)} sides kept one); expected goals is the xG the side actually created. Where Market "
-                   "Odds and Our Odds disagree, see which the diamond sits nearer.")
+        st.caption(f"The black diamond is what happened. A clean sheet counts as 100% if kept and 0% if not "
+                   f"({int(cs.sum())} of {len(cs)} sides kept one), and expected goals is the xG the side actually "
+                   "created. Where Market Odds and Our Odds disagree, see which is closer to the diamond.")
     else:
-        st.caption("Where the dots disagree, the market knows something our ratings don't (team news, a new "
-                   "manager) - or is wrong. This model sees both.")
+        st.caption("Where the dots disagree, either the market knows something the ratings don't, like team news or "
+                   "a new manager, or it's wrong. This model uses both.")
 
 
 def _render_movement(table: pd.DataFrame, played: bool) -> None:
@@ -452,12 +451,11 @@ def _render_news(table: pd.DataFrame, scorers: pd.DataFrame, names: dict[int, st
         st.dataframe(club_columns(shown, yes_no=("Played the Match?",)), hide_index=True, width="stretch", column_config=_formats(shown))
     else:
         st.caption("No real moves in the goalscorer odds for these matches.")
-    st.caption("Moves are in percentage points. Injuries and rotation reach the market before they reach "
-               f"FPL's flags. When a player's scorer odds fall to {markets.OUT_THRESHOLD:.0%} or less he has "
-               "almost always been ruled out (on 2025-26, 3 of 62 such players played), so this model cuts his "
-               "next-gameweek xP to "
-               f"{config.MARKET_OUT_XP_FACTOR:.0%}. A fall from about 50% is usually a new market finding its "
-               "price, not news.")
+    st.caption("Moves are in percentage points. The market often hears about injuries and rotation before FPL's "
+               f"flags do. When a player's scorer odds drop to {markets.OUT_THRESHOLD:.0%} or less, he's almost "
+               "always been ruled out (in 2025-26, only 3 of 62 such players played), so this model cuts his xP "
+               f"for the next gameweek to {config.MARKET_OUT_XP_FACTOR:.0%}. A drop from about 50% usually just "
+               "means a new market settling, not news.")
 
 
 def _render_scorers(scorers: pd.DataFrame, bs: dict, played: bool, player_results: pd.DataFrame | None) -> None:
@@ -488,12 +486,11 @@ def _render_scorers(scorers: pd.DataFrame, bs: dict, played: bool, player_result
         "Price £m": st.column_config.NumberColumn(format="%.1f"),
         "Traded $": st.column_config.NumberColumn(format="compact")})
     if check:
-        st.caption(f"Did they materialise? Across the {len(s)} traded scorer markets this gameweek, the Market "
-                   f"Odds added up to {s['p_anytime'].sum():.1f} expected scorers; {int((goals > 0).sum())} "
-                   "actually scored.")
-    st.caption("Tested on 2025-26, they priced scorers about 60% too high "
-               "and ranked them barely better than chance (AUC 0.58, against 0.73 for our own model), and "
-               "most trade very little. This model only uses them to spot players who've been ruled out.")
+        st.caption(f"Were they right? Across the {len(s)} traded scorer markets this gameweek, the market expected "
+                   f"{s['p_anytime'].sum():.1f} scorers, and {int((goals > 0).sum())} actually scored.")
+    st.caption("In 2025-26 these markets priced scorers about 60% too high and picked them barely better than "
+               "chance (AUC 0.58, against 0.73 for this model). Most trade very little. This model only uses them "
+               "to spot players who've been ruled out.")
 
 
 def _render_outrights(bs: dict) -> None:
@@ -534,9 +531,9 @@ def _render_outrights(bs: dict) -> None:
                  alt.Tooltip("volume:Q", format=",.0f", title="traded $")])
     st.altair_chart(bars.properties(height=alt.Step(12)), width="stretch")
     missing = int(top["start"].isna().sum())
-    st.caption(f"Blue: the market now, as of the last **Fetch betting odds** ({snapshot:%a %d %b %H:%M}). "
-               f"Grey: the same market at the season's first FPL deadline ({start_at:%a %d %b %H:%M}), from its "
-               "price history" + (f"; {missing} outcome(s) had no price yet then." if missing else "."))
+    st.caption(f"Blue is the market now, as of your last **Fetch betting odds** ({snapshot:%a %d %b %H:%M}). "
+               f"Grey is the same market at the season's first deadline ({start_at:%a %d %b %H:%M})"
+               + (f". {missing} outcome(s) didn't have a price yet then." if missing else "."))
 
 
 # (column in markets.accuracy(), heading), in the order shown: log loss first, the one to go by.
@@ -579,11 +576,11 @@ def _render_accuracy() -> None:
         return
     with st.expander("How good are the odds? Polymarket, bookmakers and This model's ratings, season by season"):
         st.dataframe(_accuracy_pairs(acc), hide_index=True, width="stretch")
-        st.caption("Lower is better in every column, and the best of each group is in bold. Polymarket is priced "
-                   "at the FPL deadline (from 2024-25); Bookmakers is the average bookmaker price shortly before "
-                   "each round, from Football-Data.co.uk (Friday afternoon for a weekend, Tuesday for midweek); "
-                   "This model's ratings is its club-strength fit as it stood then. Each season scores every source "
-                   "on the same matches. The result columns score the home win / draw / away win chances: log loss "
-                   "counts only the chance given to what happened (the fairest single number for comparing "
-                   "forecasts), Brier all three; 1.099 is what \"a third each\" scores. The bookmakers beat this "
-                   "model's ratings on results in all but one season; Polymarket and the bookmakers are level.")
+        st.caption("Lower is better in every column, and the best in each group is in bold. Polymarket prices are "
+                   "taken at the FPL deadline (from 2024-25). Bookmakers is the average bookmaker price shortly "
+                   "before each round, from Football-Data.co.uk. This model's ratings are its club strengths as "
+                   "they stood at the time. Every source is scored on the same matches each season. Log loss only "
+                   "looks at the chance given to the result that happened, and it's the best single number for "
+                   "comparing. Brier looks at all three chances. Guessing a third each would score 1.099. The "
+                   "bookmakers beat this model's ratings on results in all but one season, and Polymarket and the "
+                   "bookmakers are level.")

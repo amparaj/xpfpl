@@ -550,7 +550,28 @@ def check(frame: pd.DataFrame, xp: np.ndarray, predictor, tables: dict, sims: in
 def moves_label(players: pd.DataFrame, plan) -> str:
     out = ", ".join(players.at[p, "name"] for p in sorted(plan.transfers_out, key=lambda p: players.at[p, "position"]))
     into = ", ".join(players.at[p, "name"] for p in sorted(plan.transfers_in, key=lambda p: players.at[p, "position"]))
-    return f"OUT {out} IN {into}" if into else "Roll the transfer(s)"
+    return f"{out} → {into}" if into else "No transfer"
+
+
+def odds_verdict(plan_label: str, rival: dict, span: str, rolled_ft_value: float | None = None) -> str:
+    """One plain sentence saying which of the plan and a `transfer_odds` entry scores more.
+    `rolled_ft_value`: when the plan saves its free transfer, what the optimiser values that at
+    (the comparison counts points only, so it can favour a move the plan turned down)."""
+    win, lose = rival["p_better"], 1 - rival["p_better"] - rival["p_tie"]
+    other = "making no transfer" if rival["moves"] == "No transfer" else rival["moves"]
+    if win >= 0.6:
+        return (f"Stick with the plan ({plan_label}). It scores more than {other} in {win:.0%} of "
+                f"simulations, by {rival['mean']:.1f} points on average over {span}.")
+    if lose >= 0.6:
+        text = (f"{rival['moves']} scores more than the plan ({plan_label}) in {lose:.0%} of simulations, "
+                f"by {-rival['mean']:.1f} points on average over {span}.")
+        if rolled_ft_value:
+            text += (f" The plan still saves the transfer because it counts a free transfer kept for later "
+                     f"as worth about {rolled_ft_value:g} points, plus expected price changes. "
+                     "This comparison counts points only.")
+        return text
+    return (f"Close call: the plan ({plan_label}) and {other} each come out ahead in about half the "
+            f"simulations ({win:.0%} vs {lose:.0%}). Either is fine.")
 
 
 def transfer_odds(d: Draws, players: pd.DataFrame, gameweeks: list[int], plan, **solve_kwargs) -> list[dict]:
@@ -572,16 +593,16 @@ def transfer_odds(d: Draws, players: pd.DataFrame, gameweeks: list[int], plan, *
     position = players["position"].to_dict()
     rivals = []
     if plan.transfers_in:
-        rivals.append(("Keep the squad", solve(players, gameweeks, **{**solve_kwargs, "free_transfers": 0,
+        rivals.append(("No transfer", solve(players, gameweeks, **{**solve_kwargs, "free_transfers": 0,
                                                                      "must_have": (), "banned": (),
                                                                      "max_hits": 0, "plan_transfers": False})))
         # Only the signings the solver chose: forced ones (must_have) can't be banned.
         chosen = tuple(p for p in plan.transfers_in if p not in solve_kwargs.get("must_have", ()))
         if chosen:
             banned = tuple(solve_kwargs.get("banned", ())) + chosen
-            rivals.append(("Next-best move", solve(players, gameweeks, **{**solve_kwargs, "banned": banned})))
+            rivals.append(("Next-best transfer", solve(players, gameweeks, **{**solve_kwargs, "banned": banned})))
     else:
-        rivals.append(("Best move", solve(players, gameweeks, **{**solve_kwargs, "ft_value": 0.0})))
+        rivals.append(("Best transfer", solve(players, gameweeks, **{**solve_kwargs, "ft_value": 0.0})))
     from xpfpl import field
     eo = field.effective_ownership(players, gws[0]) if gws and "selected_by" in players else None
     out = []

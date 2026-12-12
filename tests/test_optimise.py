@@ -3,7 +3,7 @@ import pandas as pd
 
 from xpfpl import config
 from xpfpl.myteam import selling_price
-from xpfpl.optimise import shortlist, solve, transfer_options
+from xpfpl.optimise import rolled_ft_value, shortlist, solve, transfer_options
 
 GWS = [6, 7]
 LONG_GWS = [6, 7, 8, 9]
@@ -87,6 +87,26 @@ def test_transfer_options_compare_each_count_and_agree_with_solve():
     assert sorted(plan.transfers_in) == sorted(best["in"])
     # Rolling the free transfer is worth FT_VALUE, so a single move's net is its gain minus that.
     assert abs(options.at[1, "net"] - (options.at[1, "gain"] - config.FT_VALUE)) < 1e-6
+
+
+def test_rolled_ft_value_follows_what_one_more_transfer_buys():
+    players = make_players()
+    best = solve(players, GWS, bank=100.0)
+    owned = {p: players.at[p, "price"] for p in best.squad}
+    kwargs = dict(current_squad=owned, bank=best.budget_left, free_transfers=1)
+    # Nothing to fix (the squad is already the best one): rolling is worth only the floor.
+    assert rolled_ft_value(players, GWS, ft_value=3.0, ft_floor=0.5, **kwargs) == 0.5
+    plan = solve(players, GWS, ft_value=3.0, ft_floor=0.5, **kwargs)
+    assert plan.ft_value == 0.5 and not plan.transfers_in
+    # A floor at or above the cap is the flat rule.
+    assert rolled_ft_value(players, GWS, ft_value=3.0, ft_floor=3.0, **kwargs) == 3.0
+    # A reshuffled pool leaves plenty to fix: a second free transfer is worth the full value.
+    shuffled = make_players(seed=1)
+    assert rolled_ft_value(shuffled, GWS, ft_value=3.0, ft_floor=0.5, **kwargs) == 3.0
+    # Can't roll with none to use or five banked.
+    assert rolled_ft_value(players, GWS, ft_value=3.0, ft_floor=0.5, **{**kwargs, "free_transfers": 0}) == 3.0
+    assert rolled_ft_value(players, GWS, ft_value=3.0, ft_floor=0.5,
+                           **{**kwargs, "free_transfers": config.MAX_FREE_TRANSFERS}) == 3.0
 
 
 def test_selling_price_keeps_half_of_rises():
@@ -262,3 +282,16 @@ def test_a_failed_solver_call_is_retried_once(monkeypatch):
     with pytest.raises(pulp.PulpSolverError):
         optimise._run(Broken(), time_limit=5)
     assert len(calls) == 2
+
+
+def test_free_transfer_estimate_skips_chip_weeks():
+    from xpfpl.myteam import estimate_free_transfers
+    # 2026-27 GW1-13 of a real team: Wildcard GW6, Free Hit GW13, FPL showed 1 free transfer for GW14.
+    made = {1: 0, 2: 0, 3: 2, 4: 1, 5: 1, 6: 0, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 0}
+    history = {"current": [{"event": g, "event_transfers": n} for g, n in made.items()],
+               "chips": [{"name": "wildcard", "event": 6}, {"name": "freehit", "event": 13}]}
+    assert estimate_free_transfers(history, 1, 14) == 1
+    # Banked transfers survive a chip week: 3 saved before a Free Hit are still 3 after it.
+    history = {"current": [{"event": g, "event_transfers": 0} for g in range(1, 5)],
+               "chips": [{"name": "freehit", "event": 4}]}
+    assert estimate_free_transfers(history, 1, 5) == 3

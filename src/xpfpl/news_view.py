@@ -103,14 +103,14 @@ COLUMNS = {"name": "Player", "Team": "Team", "Pos": "Pos", "Status": "Status", "
 
 def _config() -> dict:
     return {
-        "Chance %": st.column_config.NumberColumn(format="%d", help="FPL's chance of playing next round"),
+        "Chance %": st.column_config.NumberColumn(format="%d", help="FPL's chance of him playing next round."),
         "Chance used %": st.column_config.NumberColumn(
-            format="%d", help="The chance of playing this model used for the next gameweek (data/news.py)"),
-        "Set by": st.column_config.TextColumn(help="What set that chance: FPL's flag, a newer press conference, ..."),
-        "Source": st.column_config.LinkColumn(display_text="Source", help="The article FPL's news came from"),
+            format="%d", help="The chance of playing this model used for the next gameweek."),
+        "Set by": st.column_config.TextColumn(help="Where that chance came from, like FPL's flag or a newer press conference."),
+        "Source": st.column_config.LinkColumn(display_text="Source", help="The article FPL's news came from."),
         "xP next GW": st.column_config.NumberColumn(format="%.2f"),
         "Sel %": st.column_config.NumberColumn(format="%.1f"),
-        "Updated (UK)": st.column_config.TextColumn(help="When FPL last changed this player's news (news_added)"),
+        "Updated (UK)": st.column_config.TextColumn(help="When FPL last changed this player's news."),
         "FPL news": st.column_config.TextColumn(width="large"),
     }
 
@@ -139,12 +139,11 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None,
     c[2].metric("News changed in the last 48 h", int((t["age_days"] <= 2).sum()) if len(t) else 0)
     c[3].metric("Press conferences", f"GW{gw_next}" if p.get("fresh") else "not yet",
                 help=f"{news.PRESS_NAME}, last updated {p.get('updated') or 'never'}")
-    st.caption("FPL's own news for every player (status, chance of playing, reason, return date and the article it "
-               "came from), as fresh as the last 'Refresh live FPL data'; the press conferences from "
-               f"[{news.PRESS_NAME}]({news.PRESS_URL}). For the next gameweek this model uses FPL's chance of playing "
-               "unless a press conference given after FPL's last update says otherwise (OUT 0, DOUBT "
-               f"{config.PRESS_DOUBT_CHANCE:.0%}, IN 100%); for the weeks after, FPL's return dates (0 before, "
-               f"{config.RETURN_CHANCE:.0%} from the date, 100% after a ban) and known absences.")
+    st.caption("FPL's own news for every player, from the last time you clicked 'Refresh live FPL data', plus "
+               f"press conferences from [{news.PRESS_NAME}]({news.PRESS_URL}). For the next gameweek this model uses "
+               "FPL's chance of playing, unless a press conference since FPL's last update says otherwise (out 0%, "
+               f"doubt {config.PRESS_DOUBT_CHANCE:.0%}, fit 100%). For later weeks it uses FPL's return dates: 0% "
+               f"before the date, then {config.RETURN_CHANCE:.0%} after an injury or 100% after a ban.")
 
     cols = ["name", "Team", "Pos", "Status", "used", "rule", "reason", "Back", "Press", "Updated", "Age",
             "xp", "selected", "source", "news", "Ahead"]
@@ -179,16 +178,16 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None,
             shown = shown[shown["name"].str.contains(search, case=False, regex=False)]
         st.dataframe(_shown(shown.sort_values(["age_days", "name"], na_position="last"), cols), hide_index=True,
                      width="stretch", height=480, column_config=_config())
-        st.caption(f"{len(shown)} players, latest news first. 'Expected back' is FPL's date: he's expected to be "
-                   "available for matches from that day. Players who've left the club are under 'Unavailable'.")
+        st.caption(f"{len(shown)} players, latest news first. 'Expected back' is FPL's date for when he should be "
+                   "available again. Players who've left the club are under 'Unavailable'.")
 
     st.markdown(f"**Press conferences** · {news.PRESS_NAME}" + (f", last updated {p['updated']}" if p.get("updated") else ""))
     if not p.get("clubs"):
         st.caption("Couldn't read the press-conference page.")
     else:
         if not p.get("fresh"):
-            st.warning(f"These are from {p.get('updated')}, before the last deadline: not yet updated for GW{gw_next}, "
-                       "so this model isn't using them.")
+            st.warning(f"These are from {p.get('updated')}, before the last deadline. They haven't been updated for "
+                       f"GW{gw_next} yet, so this model isn't using them.")
         cols_ = st.columns(2)
         for i, club in enumerate(p["clubs"]):
             with cols_[i % 2].expander(club["club"], expanded=False):
@@ -220,15 +219,15 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None,
                    for clubs, ps in zip(h["teams"], h["players"])]]
         _show_headlines(h, height=360)
         st.caption(f"The last {news.HEADLINE_DAYS} days of headlines from {news.HEADLINES_NAME}'s Premier League injuries "
-                   "and suspensions page, with the players and clubs named in each (found by name, so check the odd "
-                   "one). Shown to read, not used by this model.")
+                   "and suspensions page, with the players and clubs they mention. They're matched by name, so the "
+                   "odd one may be wrong. They're here to read and aren't used by this model.")
 
     st.markdown("**Changes to FPL's news**")
     log = news.change_log(state)
     if log.empty and state.get("season"):
         log = news.archived_log(state["season"])
     if previous is None:
-        st.caption("The hourly news log isn't available (the Action hasn't run yet, or you're offline): this is "
+        st.caption("The hourly news log isn't available (it hasn't run yet, or you're offline), so this is just "
                    "everyone's latest news, without the history.")
     log = log[log["t"] >= now - pd.Timedelta(days=14)] if len(log) else log
     if len(log):
@@ -242,7 +241,7 @@ def render(bs: dict, team_short: dict, me=None, xp: pd.Series | None = None,
                 "when": "When (UK)", "name": "Player", "news": "FPL news", "source": "Source"}),
             hide_index=True, width="stretch", height=320,
             column_config={"Source": st.column_config.LinkColumn(display_text="Source")})
-        st.caption("The last 14 days, timed by FPL's own update time.")
+        st.caption("The last 14 days, using the time FPL made each change.")
 
     st.markdown("**Elsewhere**")
     st.markdown("\n".join(f"- [{label}]({url})" for label, url in ELSEWHERE))

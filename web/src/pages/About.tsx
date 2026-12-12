@@ -62,9 +62,9 @@ function Overview() {
     <article className="about">
       <p className="lede">
         xP-FPL (Expected Points for FPL) is a personal project that predicts how many points every Fantasy Premier
-        League player is likely to score in the coming gameweeks. This machine-learning model, trained on every Premier
-        League season since 2016-17, makes the forecasts; an optimiser then turns them into a team each week: the
-        starting eleven, captain, transfers and when to play a chip.
+        League player is likely to score in the coming gameweeks. A machine-learning model, trained on every Premier
+        League season since 2016-17, makes the forecasts. An optimiser then turns them into a team each week, picking the
+        starting eleven, captain and transfers, and deciding when to play a chip.
       </p>
       <p>
         This site is the project's public record for the {site.meta.season} season: what this {site.meta.model} model expected before each
@@ -175,14 +175,14 @@ function Overview() {
         coming gameweeks <strong>thousands of times</strong> (a <em>Monte Carlo</em> simulation). In every simulated week it
         draws how many goals each side scores, from the betting odds or this model's club ratings. Then, for each player, it
         draws whether he plays and for how long, his share of his side's goals and assists, clean sheets, saves, defensive
-        actions, and bonus points and cards the way they have fallen in the past. Teammates rise and fall together, as they do
-        on the day. Each player's simulated average is kept equal to his xP, so the simulation changes how the points are
-        spread, not how many are expected.
+        actions, and bonus points and cards based on what's happened in the past. Teammates have good and bad days together,
+        as they do in real life. Over all the simulations each player still averages his xP, so this shows how spread out the
+        points could be without changing how many are expected.
       </p>
       <p>
-        That gives every player a likely <strong>range</strong> (the middle 80% of his simulated scores) and his chances of
+        That gives every player a likely <strong>range</strong> (where he scores 8 weeks out of 10) and his chances of
         <strong> 10 or more</strong> and of <strong>2 or fewer</strong>, shown on <a href="#next">Next Gameweek</a>. For{" "}
-        <a href="#model-team">This Model's Team</a> it plays the auto-subs and the vice-captain too, giving this model's team a likely
+        <a href="#model-team">This Model's Team</a> it also handles auto-subs and the vice-captain, giving the team a likely
         score, the odds of each captain option, and the chance a Triple Captain or Bench Boost would pay off.
         {simulation && <> Tested on {report?.validation?.season}, {pct(simulation.coverage_80)} of real scores landed inside
           their simulated range, where 80% means the ranges are the right width.</>} Scored on the chance it gave every possible

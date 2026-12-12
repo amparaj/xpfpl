@@ -1,0 +1,238 @@
+{
+ "clubs": [
+  {
+   "club": "Arsenal",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "No, he's not certain [to feature].\" Mikel Arteta on [Declan Rice]"
+    },
+    {
+     "by": null,
+     "text": "He's doing many more things right now but he's still a few weeks from starting to train with the team.\" Mikel Arteta on [Bukayo Saka]"
+    },
+    {
+     "by": null,
+     "text": "He was good. He handled the game well. We had to control a little bit what he could do yesterday but he's in a good place.\" Mikel Arteta on [David Raya]"
+    }
+   ],
+   "team": 1,
+   "team_code": 3
+  },
+  {
+   "club": "Bournemouth",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Some knocks, some illness these days. The weather is not so nice. But no really concerning things so far for the game tomorrow.\" Marco Rose"
+    },
+    {
+     "by": null,
+     "text": "Maybe not so many changes but a couple of [alterations].\" Marco Rose"
+    }
+   ],
+   "team": 3,
+   "team_code": 91
+  },
+  {
+   "club": "Brentford",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He's not going to make the game.\" Keith Andrews on [Callum Wilson]"
+    },
+    {
+     "by": null,
+     "text": "Yarmo is in and around being available.\" Keith Andrews on [Yehor Yarmoliuk]"
+    }
+   ],
+   "team": 4,
+   "team_code": 94
+  },
+  {
+   "club": "Brighton and Hove Albion",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Lewis [Dunk] won't be available. With him, we have to be patient. But with [Vuskovic and Wieffer], we still have hope, yes.\" Fabian Hurzeler"
+    }
+   ],
+   "team": 5,
+   "team_code": 36
+  },
+  {
+   "club": "Coventry City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Haji is still going to be a few weeks. He's trying to get his match fitness and, yeah, he's going to be a few weeks away.\" Frank Lampard on [Haji Wright]"
+    }
+   ],
+   "team": 7,
+   "team_code": 9
+  },
+  {
+   "club": "Crystal Palace",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "It'll be great to have JP available.\" Thomas Frank on [Jean-Philippe Mateta]"
+    },
+    {
+     "by": null,
+     "text": "He's been training with the team. It's probably too early to join the team for tomorrow, but he's progressing, so that's very positive.\" Thomas Frank on [Takehiro Tomiyasu]"
+    }
+   ],
+   "team": 8,
+   "team_code": 31
+  },
+  {
+   "club": "Everton",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "I don't know if it'll be a week, I don't know if it'll be longer than that, I've got no idea.\" David Moyes on [Christian Norgaard]"
+    }
+   ],
+   "team": 9,
+   "team_code": 11
+  },
+  {
+   "club": "Fulham",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Fulham play Spurs on Thursday, and Alvaro Arbeloa won't speak to the media until after the FPL deadline."
+    }
+   ],
+   "team": 10,
+   "team_code": 54
+  },
+  {
+   "club": "Hull City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We will see. We have a training session at 2pm but what I know, everybody is ready for this game.\" Sergej Jakirovic"
+    }
+   ],
+   "team": 11,
+   "team_code": 88
+  },
+  {
+   "club": "Ipswich Town",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "There's no one I'm desperate to rotate. There's no one I'm sort of forced to rotate.\" Gary O'Neil"
+    }
+   ],
+   "team": 12,
+   "team_code": 40
+  },
+  {
+   "club": "Leeds United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "No injuries to report. No illnesses. Obviously, Jayden Bogle is not available but, as it stands, it seems like everyone else in the squad is available and came through the last game without problems.\" Daniel Farke"
+    }
+   ],
+   "team": 13,
+   "team_code": 2
+  },
+  {
+   "club": "Liverpool",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Neither of them will be available for tomorrow. I think Cody is doing well. He is progressing well but still not ready for tomorrow.\" Andoni Iraola on [Cody Gakpo] and [Ryan Gravenberch]"
+    }
+   ],
+   "team": 14,
+   "team_code": 14
+  },
+  {
+   "club": "Manchester City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We had a session yesterday; Rayan was good.\" Enzo Maresca on [Rayan Cherki]"
+    },
+    {
+     "by": null,
+     "text": "The ones that are not 100% day-by-day, they are not going to play.\" Enzo Maresca on [Rayan Cherki]"
+    }
+   ],
+   "team": 15,
+   "team_code": 43
+  },
+  {
+   "club": "Manchester United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Today, he cannot train, but we are going to assess.\" Mauricio Pochettino on [Noussair Mazraoui]"
+    }
+   ],
+   "team": 16,
+   "team_code": 1
+  },
+  {
+   "club": "Nottingham Forest",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "No [new] injury concerns.\" Oliver Glasner"
+    },
+    {
+     "by": null,
+     "text": "All other players are fit and available.\" Oliver Glasner"
+    }
+   ],
+   "team": 18,
+   "team_code": 17
+  },
+  {
+   "club": "Sunderland",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "It could be just a minor injury, a couple of weeks.\" Regis Le Bris on [Enzo Le Fee]"
+    }
+   ],
+   "team": 20,
+   "team_code": 56
+  },
+  {
+   "club": "Tottenham Hotspur",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Spurs play Fulham on Thursday, and Roberto De Zerbi won't speak to the media until after the FPL deadline."
+    }
+   ],
+   "team": 19,
+   "team_code": 6
+  }
+ ],
+ "fetched": "2026-12-04T11:13:00+00:00",
+ "updated": "2026-12-01"
+}

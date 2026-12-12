@@ -257,13 +257,13 @@ def render(season: str, gw: int, bs: dict, fixtures: list[dict], xp: pd.Series) 
              for f in played}
     st.markdown(f"**Matches in GW{gw}**")
     fid = st.selectbox("Match", list(label), format_func=label.get, key=f"match_{season}_gw{gw}",
-                       help="Shots, how the match went, the team stats, the odds before the deadline and every player's numbers")
+                       help="Shots, how the match went, team stats, the odds before the deadline and every player's numbers.")
     f = next(x for x in played if x["id"] == fid)
     home, away = teams[f["team_h"]]["short_name"], teams[f["team_a"]]["short_name"]
     part = {k: df[df["fixture"] == fid] for k, df in data.items()}
     if "shots" not in part or part["shots"].empty:
-        st.info("No shot data for this match yet: it arrives a day or two after the match, with the next "
-                "**Fetch match data**.")
+        st.info("There's no shot data for this match yet. It usually arrives a day or two after the match. "
+                "Click **Fetch match data** then.")
     else:
         elements = pd.DataFrame(bs["elements"])
         names = dict(zip(elements["code"], elements["web_name"]))
@@ -273,7 +273,7 @@ def render(season: str, gw: int, bs: dict, fixtures: list[dict], xp: pd.Series) 
         m = st.columns(4)
         (xh, xa), (sh, sa), (oh, oa), (bh, ba) = (stat(k) for k in ("expected_goals_xg", "total_shots",
                                                                     "shots_on_target", "big_chances"))
-        m[0].metric("Expected goals", f"{xh:.2f} – {xa:.2f}", help="The quality of the chances each side had")
+        m[0].metric("Expected goals", f"{xh:.2f} – {xa:.2f}", help="How good each side's chances were.")
         m[1].metric("Shots (on target)", f"{sh:.0f} ({oh:.0f}) – {sa:.0f} ({oa:.0f})")
         m[2].metric("Big chances", f"{bh:.0f} – {ba:.0f}")
         m[3].metric("Possession", "{:.0f}% – {:.0f}%".format(*stat("possession")))
@@ -283,8 +283,8 @@ def render(season: str, gw: int, bs: dict, fixtures: list[dict], xp: pd.Series) 
                                     label_visibility="collapsed") or "Both"
         shown = shots if side == "Both" else shots[shots["club"] == side]
         st.altair_chart(shot_map(shown), width="content")
-        st.caption("One circle per shot, where it was taken; the bigger, the better the chance (xG). Solid circles are "
-                   "goals. Hover a circle for the player, minute, outcome and how the chance came about.")
+        st.caption("Each circle is a shot, placed where it was taken. Bigger circles were better chances (xG), and "
+                   "solid ones are goals. Hover over one for the player, minute and what happened.")
 
         c1, c2 = st.columns(2)
         with c1:
@@ -294,8 +294,8 @@ def render(season: str, gw: int, bs: dict, fixtures: list[dict], xp: pd.Series) 
                 st.caption("No shots on target.")
             else:
                 st.altair_chart(chart, width="content")
-                st.caption("Both sides' shots on the same goal, as the shooter sees it. Size is xG on target; "
-                           "solid circles are goals.")
+                st.caption("Both sides' shots on one goal, as the shooter sees it. Bigger circles were harder to "
+                           "save, and solid ones are goals.")
         with c2:
             st.markdown("**How the match went**")
             flow = part.get("momentum", pd.DataFrame())
@@ -304,23 +304,23 @@ def render(season: str, gw: int, bs: dict, fixtures: list[dict], xp: pd.Series) 
                                         default="Expected goals", key=f"flow_{season}_{fid}", label_visibility="collapsed")
             if view == "Momentum":
                 st.altair_chart(momentum_chart(flow, shots, end, home, away), width="stretch")
-                st.caption(f"FotMob's momentum: which side was on top each minute (up: {home}, down: {away}). Dots are goals.")
+                st.caption(f"FotMob's momentum: which side was on top each minute (up is {home}, down is {away}). Dots are goals.")
             else:
                 st.altair_chart(xg_race(shots, end), width="stretch")
-                st.caption("Each step is a shot, as big as its xG; dots are goals. Hover for the shot.")
+                st.caption("Each step up is a shot, sized by its xG. Dots are goals. Hover for details.")
 
         if len(stats):
             with st.expander("Team stats", expanded=True):
                 st.altair_chart(team_stats_chart(stats.reset_index(), home, away), width="stretch")
-                st.caption("Field tilt: each side's share of the passes played in the opposition half, i.e. how much "
-                           "of the match was played in its attacking half.")
+                st.caption("Field tilt is each side's share of the passes played in the other team's half. It shows "
+                           "who spent more of the match attacking.")
 
     _odds(season, gw, f, home, away)
     _players(season, gw, f, part.get("players"), xp, bs, stamp)
-    st.caption("Match data: FotMob, via FPL-Core-Insights. Expected goals (xG) is the chance a shot like that is scored, "
-               "from where and how it was taken; xG on target (xGOT) is the same once it's on target, knowing where it "
-               "was placed. Where the source leaves a shooter out, it's taken from FotMob's own match page, or failing "
-               "that worked out from the players' match stats (their shots, goals, xG and xGOT), which the hover says.")
+    st.caption("Match data from FotMob, via FPL-Core-Insights. Expected goals (xG) is the chance a shot like that "
+               "goes in, based on where and how it was taken. xG on target (xGOT) also takes into account where on "
+               "goal it was aimed. When the data doesn't say who took a shot, it's filled in from FotMob's match "
+               "page or worked out from the players' stats. The hover tells you when that's happened.")
 
 
 def _odds(season: str, gw: int, f: dict, home: str, away: str) -> None:
@@ -344,8 +344,8 @@ def _odds(season: str, gw: int, f: dict, home: str, away: str) -> None:
     st.dataframe(table.drop(columns="p"), hide_index=True, width="stretch",
                  column_config={**{o: st.column_config.NumberColumn(format=PERCENT) for o in outcomes},
                                 "Log loss": st.column_config.NumberColumn(format="%.3f")})
-    st.caption("The ✓ marks what happened. Log loss scores a forecast only on the chance it gave to that result "
-               "(lower is better). See the Markets tab for the season's scores.")
+    st.caption("The ✓ marks what happened. Log loss scores each forecast on the chance it gave that result. "
+               "Lower is better. The Markets tab has the scores for the whole season.")
 
 
 def _players(season: str, gw: int, f: dict, stats: pd.DataFrame | None, xp: pd.Series, bs: dict, stamp: float) -> None:
@@ -385,5 +385,5 @@ def _players(season: str, gw: int, f: dict, stats: pd.DataFrame | None, xp: pd.S
                                 **{c: st.column_config.NumberColumn(format=DECIMAL)
                                    for c in ("xG", "xA", "Distance (km)")},
                                 "Pass %": st.column_config.NumberColumn(format="%.0f%%")})
-    st.caption("Everyone who played. Mins to BPS are FPL's own; the rest are the match data's."
+    st.caption("Everyone who played. The columns from Mins to BPS are FPL's own, and the rest come from the match data."
                + (" In a double gameweek xP covers both matches, so Points − xP is left blank." if double else ""))

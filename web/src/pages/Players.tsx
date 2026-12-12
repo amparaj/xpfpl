@@ -256,10 +256,9 @@ export default function Players() {
                onRow={(p) => { window.location.hash = `players/${p.id}`; if (!phone) window.scrollTo({ top: 0, behavior: "smooth" }); }} />
       )}
       <Note>
-        Prices, ownership and form are as FPL showed them when the site was last updated; the news is checked every hour.
-        The red tag is FPL's flag (a doubt shows its chance of playing next round); "Back" is FPL's
-        expected return date: he should be available for matches from that day. Source is the article FPL's news came from,
-        or failing that the latest headline naming him.
+        Prices, ownership and form are from when the site was last updated, and the news is checked every hour. The red tag
+        is FPL's injury flag (for a doubt it shows his chance of playing next round). "Back" is FPL's date for when he should
+        be available again. Source is the article FPL's news came from, or else the latest headline that mentions him.
       </Note>
       {cols === "news" && log && (
         <>

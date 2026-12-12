@@ -448,6 +448,7 @@ def cmd_backtest(args) -> None:
 
     base = backtest.Settings(season=args.season, start_gw=args.start_gw, end_gw=args.end_gw,
                              horizon=args.horizon, discount=args.discount, ft_value=args.ft_value,
+                             ft_floor=args.ft_floor,
                              bench_weight=args.bench_weight, max_hits=args.max_hits,
                              budget=args.budget, model=args.model, chips=args.chips,
                              plan_transfers=args.plan, price_weight=args.price_weight,
@@ -583,17 +584,16 @@ def _monte_carlo(players: pd.DataFrame, gameweeks: list[int], plan, model: str, 
                 print(f"    {text}: " + ", ".join(f"{players.at[r['element'], 'name']} (EO {r['eo']:.0%})" for r in f[key][:4]))
     rivals = simulate.transfer_odds(draws, players, gameweeks, plan, **solve_kwargs)
     if rivals:
-        print(f"  The recommendation against the alternatives, over GW{gameweeks[0]}-{draws.gameweeks[-1]} "
-              f"(same simulated weeks, discounted, after transfer hits):")
+        played = [g for g in gameweeks if g in draws.gameweeks]
+        span = f"GW{played[0]}" + (f"-{played[-1]}" if len(played) > 1 else "")
+        label = simulate.moves_label(players, plan)
+        print(f"  Is the plan the right call? (same simulated weeks for both, after transfer hits)")
         for r in rivals:
-            print(f"    vs {r['label'].lower()} ({r['moves']}): ahead in {r['p_better']:.0%} of simulations "
-                  f"(behind in {1 - r['p_better'] - r['p_tie']:.0%}), by {r['mean']:+.1f} on average, "
-                  f"{r['p10']:+.0f} to {r['p90']:+.0f}")
+            print("    " + simulate.odds_verdict(label, r, span, None if plan.transfers_in else plan.ft_value))
             if "field" in r:
                 a, b = r["field"]["a"], r["field"]["b"]
-                print(f"      against the field in GW{gw}: the recommendation beats it in {a['p_beat']:.0%} (spread sd {a['sd']:.1f}), "
-                      f"the alternative in {b['p_beat']:.0%} (sd {b['sd']:.1f})")
-        print("    Near 50% means a coin flip: either choice is fine.")
+                print(f"      Beating the average manager in GW{gw}: the plan {a['p_beat']:.0%} of the time, "
+                      f"{r['moves']} {b['p_beat']:.0%}.")
     return draws
 
 
@@ -664,8 +664,11 @@ def cmd_recommend(args) -> None:
         print(f"  Note: {note}")
 
     print("\n--- Transfers ---")
+    if plan.ft_value < config.FT_VALUE:
+        print(f"  Rolling a free transfer valued at {plan.ft_value:.1f} xP (not {config.FT_VALUE:g}): "
+              f"one more free transfer would add little this week.")
     if not plan.transfers_in:
-        print(f"  Roll the transfer(s) - nothing beats keeping the squad.")
+        print("  No transfer this week: nothing beats the squad you have.")
     else:
         for out_id, in_id in zip(sorted(plan.transfers_out, key=lambda p: players.at[p, "position"]),
                                  sorted(plan.transfers_in, key=lambda p: players.at[p, "position"])):
@@ -963,6 +966,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--horizon", type=int, default=config.HORIZON)
     p.add_argument("--discount", type=float, default=config.DISCOUNT)
     p.add_argument("--ft-value", type=float, default=config.FT_VALUE)
+    p.add_argument("--ft-floor", type=float, default=config.FT_VALUE_FLOOR,
+                   help="least a rolled free transfer is worth when nothing else needs fixing "
+                        "(>= --ft-value: always worth --ft-value)")
     p.add_argument("--bench-weight", type=float, default=config.BENCH_WEIGHT)
     p.add_argument("--max-hits", type=int, default=config.MAX_HITS)
     p.add_argument("--budget", type=float, default=100.0)

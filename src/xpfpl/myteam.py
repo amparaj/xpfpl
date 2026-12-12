@@ -35,16 +35,18 @@ def selling_price(now: int, purchase: int) -> float:
 def estimate_free_transfers(history: dict, started_event: int, next_gw: int) -> int:
     """Replay the season: +1 free transfer per gameweek (max 5), used ones deducted.
 
-    Wildcard / Free Hit weeks don't consume free transfers. This is an estimate - special
-    rules (e.g. one-off FT top-ups) aren't modelled, so override with --free-transfers if needed.
+    A Wildcard / Free Hit week keeps the banked free transfers as they were: none used, and
+    no +1 for that week either (a team with 1 free transfer that plays one still has 1 after
+    it). This is an estimate - special rules (e.g. one-off top-ups) aren't modelled, so
+    override with --free-transfers if needed.
     """
     chips = {c["event"]: c["name"] for c in history["chips"]}
     made = {h["event"]: h["event_transfers"] for h in history["current"]}
     ft = 1
     for gw in range(started_event + 1, next_gw):
-        if chips.get(gw) not in ("wildcard", "freehit"):
-            ft = max(ft - made.get(gw, 0), 0)
-        ft = min(ft + 1, config.MAX_FREE_TRANSFERS)
+        if chips.get(gw) in ("wildcard", "freehit"):
+            continue
+        ft = min(max(ft - made.get(gw, 0), 0) + 1, config.MAX_FREE_TRANSFERS)
     return ft
 
 

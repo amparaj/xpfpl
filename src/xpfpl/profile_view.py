@@ -126,7 +126,7 @@ def render(season: str, element: int, bs: dict, forecast: pd.Series) -> None:
         st.caption(f"He wasn't a Premier League player in {shown}.")
         return
     team = {t["id"]: t["short_name"] for t in then["teams"]}[next(e["team"] for e in then["elements"] if e["code"] == code)]
-    st.caption(f"At {team} by the end of {shown}; the numbers cover all his matches that season.")
+    st.caption(f"He was at {team} by the end of {shown}. The numbers cover all his matches that season.")
     _render(shown, ids[code], then, pd.Series(dtype=float), f"in {shown}", today=(bs, forecast))
 
 
@@ -161,8 +161,8 @@ def _render(season: str, element: int, bs: dict, forecast: pd.Series, when: str,
         c.metric(name, "-" if pd.isna(value) else fmt.format(value),
                  help=None if pd.isna(average) else f"{label} average: {fmt.format(average)}")
     if few:
-        st.caption(f"Shot metrics need {spatial.MIN_SHOTS} shots; he has {me['shots']:.0f}.")
-    st.caption(f"Hover a tile's (?) for the {label} average (players with {spatial.MIN_MINUTES}+ minutes).")
+        st.caption(f"Shot numbers need at least {spatial.MIN_SHOTS} shots, and he has {me['shots']:.0f}.")
+    st.caption(f"Hover over a tile's (?) to see the {label} average (players with {spatial.MIN_MINUTES}+ minutes).")
 
     mine = _shots(season, stamp)
     mine = mine[mine["code"] == code]
@@ -175,10 +175,10 @@ def _render(season: str, element: int, bs: dict, forecast: pd.Series, when: str,
         c1, c2 = st.columns(2)
         with c1:
             st.altair_chart(zone_chart(mine), width="content")
-            st.caption(f"His {len(mine)} shots by zone: the darker, the more came from there. Hover for xG and goals.")
+            st.caption(f"His {len(mine)} shots by area. Darker means more shots from there. Hover for xG and goals.")
         with c2:
             st.altair_chart(shot_chart(mine, opponents), width="content")
-            st.caption("Every shot: the bigger, the better the chance (xG); solid circles are goals. Hover for the match.")
+            st.caption("Every shot. Bigger circles were better chances (xG), and solid ones are goals. Hover for the match.")
 
     found = spatial.similar(table, position).get(code, [])
     if found:
@@ -197,9 +197,9 @@ def _render(season: str, element: int, bs: dict, forecast: pd.Series, when: str,
                      column_config={"£m": st.column_config.NumberColumn(format="%.1f"),
                                     "Similarity": st.column_config.NumberColumn(format=PERCENT),
                                     "xP next GW": st.column_config.NumberColumn(format=POINTS)})
-        st.caption("Players at the same position with the most similar numbers, on that position's own measures (keepers: "
-                   "shot-stopping; defenders: defending and getting forward; midfielders and forwards: where they get the "
-                   f"ball and shoot), each against the position's average; {spatial.MIN_MINUTES}+ minutes. A similar role, "
-                   "not a forecast: that's the xP.")
+        st.caption("Players in the same position whose numbers look most alike. Keepers are compared on shot-stopping, "
+                   "defenders on defending and getting forward, and midfielders and forwards on where they get the "
+                   f"ball and shoot. Only players with {spatial.MIN_MINUTES}+ minutes. This shows a similar role, not "
+                   "similar points. For that, look at xP.")
     elif me["minutes"] < spatial.MIN_MINUTES:
-        st.caption(f"Similar profiles need {spatial.MIN_MINUTES} minutes {when}; he has {me['minutes']:.0f}.")
+        st.caption(f"Similar profiles need {spatial.MIN_MINUTES} minutes {when}, and he has {me['minutes']:.0f}.")
