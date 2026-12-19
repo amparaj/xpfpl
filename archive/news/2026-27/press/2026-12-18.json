@@ -1,0 +1,246 @@
+{
+ "clubs": [
+  {
+   "club": "Arsenal",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "I don't know [if] to be able to play or to be around the squad, but to be in and around training, I think it's going to be pretty soon.\" Mikel Arteta on [Bukayo Saka]"
+    }
+   ],
+   "team": 1,
+   "team_code": 3
+  },
+  {
+   "club": "Aston Villa",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "More or less, Goretzka is three or four weeks and Lindelöf two weeks, more or less. Small injuries, both, but some weeks.\" Unai Emery"
+    },
+    {
+     "by": null,
+     "text": "Other players, they are being available, training normally, so only Onana is for a long time injured, but the other players, they are ready.\" Unai Emery"
+    }
+   ],
+   "team": 2,
+   "team_code": 7
+  },
+  {
+   "club": "Bournemouth",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "No, no injuries. Some players are fatigued, but we changed three [players] at half-time [on Wednesday].\" Marco Rose"
+    }
+   ],
+   "team": 3,
+   "team_code": 91
+  },
+  {
+   "club": "Brentford",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Kris is okay. He had a bad illness, which kept him out of last weekend's game but he's trained.\" Keith Andrews on [Kristoffer Ajer]"
+    },
+    {
+     "by": null,
+     "text": "Jannik has had surgery on an ankle issue. He'll be out for a number of weeks.\" Keith Andrews"
+    }
+   ],
+   "team": 4,
+   "team_code": 94
+  },
+  {
+   "club": "Brighton and Hove Albion",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Pascal Struijk had a small issue from the [Everton] game. We hope that he is available.\" Fabian Hurzeler"
+    }
+   ],
+   "team": 5,
+   "team_code": 36
+  },
+  {
+   "club": "Chelsea",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He has trained really well during the week. Three good days of training and we still have some days until Monday but I am optimistic.\" Xabi Alonso on [Joao Pedro]"
+    },
+    {
+     "by": null,
+     "text": "Yes, Moises is fine for the game.\" Xabi Alonso"
+    }
+   ],
+   "team": 6,
+   "team_code": 8
+  },
+  {
+   "club": "Coventry City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "It's a tendon injury in his foot… so we're looking at probably a February return.\" Frank Lampard on [Taiwo Awoniyi]"
+    }
+   ],
+   "team": 7,
+   "team_code": 9
+  },
+  {
+   "club": "Crystal Palace",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Tyrick Mitchell is progressing, but this game could be a little too soon.\" Thomas Frank"
+    },
+    {
+     "by": null,
+     "text": "[Ismaïla] Sarr is back running, but is not yet training with the team.\" Thomas Frank"
+    }
+   ],
+   "team": 8,
+   "team_code": 31
+  },
+  {
+   "club": "Everton",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We've got a little bit of concern about Hayden. Hayden has had a little bit of a knock – that's why we didn't start him [against Fleetwood Town].\" David Moyes"
+    }
+   ],
+   "team": 9,
+   "team_code": 11
+  },
+  {
+   "club": "Hull City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He is out but I think too long is [the media's estimate of] five weeks. We will do everything so that he can come back earlier. At least it's 3-4 weeks.\" Sergej Jakirovic on [Oli McBurnie]"
+    }
+   ],
+   "team": 11,
+   "team_code": 88
+  },
+  {
+   "club": "Leeds United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Dominic had a hit against his foot. Nothing major, not a big injury, but we had to look after them. They missed a few sessions, but most of them were back on the training pitch already. There will be some late calls.\" Daniel Farke"
+    }
+   ],
+   "team": 13,
+   "team_code": 2
+  },
+  {
+   "club": "Liverpool",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Virgil, I think, it's going to be difficult also but I wouldn't say definitely no.\" Andoni Iraola"
+    }
+   ],
+   "team": 14,
+   "team_code": 14
+  },
+  {
+   "club": "Manchester City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "[Apart from] Kovacic, all of them, they are fit.\" Enzo Maresca"
+    }
+   ],
+   "team": 15,
+   "team_code": 43
+  },
+  {
+   "club": "Manchester United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Ayden is training normally. He's available.\" Mauricio Pochettino"
+    },
+    {
+     "by": null,
+     "text": "The rest, we need to evaluate day by day.\" Mauricio Pochettino on [Cunha, De Ligt and Martinez]"
+    }
+   ],
+   "team": 16,
+   "team_code": 1
+  },
+  {
+   "club": "Newcastle United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "As it looks right now, yes [they will return to the squad].\" Matthias Jaissle on [Elanga and Willock]"
+    }
+   ],
+   "team": 17,
+   "team_code": 4
+  },
+  {
+   "club": "Nottingham Forest",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Yes, Igor is back, but Chris Wood is out. He got injured at the beginning of the week with his hamstring. Not too serious, but again two to three weeks.\" Oliver Glasner"
+    }
+   ],
+   "team": 18,
+   "team_code": 17
+  },
+  {
+   "club": "Sunderland",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "For Chemsdine, I think it's going to be between two and four weeks.\" Regis Le Bris"
+    },
+    {
+     "by": null,
+     "text": "Dan Ballard will train with the team today, which is really good news.\" Regis Le Bris"
+    }
+   ],
+   "team": 20,
+   "team_code": 56
+  },
+  {
+   "club": "Tottenham Hotspur",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Van Hecke and Tonali are available. Tosin, no. Tosin is injured and, for tomorrow, there is also no Luca Williams-Barnett.\" Roberto De Zerbi"
+    }
+   ],
+   "team": 19,
+   "team_code": 6
+  }
+ ],
+ "fetched": "2026-12-18T20:45:00+00:00",
+ "updated": "2026-12-18"
+}
