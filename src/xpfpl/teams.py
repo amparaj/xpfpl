@@ -123,7 +123,8 @@ def fit_history(matches: pd.DataFrame) -> pd.DataFrame:
 
 
 def _fingerprint(matches: pd.DataFrame) -> str:
-    key = f"{len(matches)}|{matches['kickoff_time'].max()}|{HALF_LIFE_DAYS}|{WINDOW_DAYS}|{XG_BLEND}|{L2}"
+    xg = matches["expected_goals"]     # corrected values must refit too, not just new matches
+    key = f"{len(matches)}|{matches['kickoff_time'].max()}|{xg.count()}|{xg.sum():.2f}|{HALF_LIFE_DAYS}|{WINDOW_DAYS}|{XG_BLEND}|{L2}"
     return hashlib.md5(key.encode()).hexdigest()
 
 

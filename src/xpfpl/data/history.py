@@ -39,6 +39,9 @@ STAT_COLS = [
 #                       previous row's value is a fair forecast: a benchmark, never a feature.
 EXTRA_COLS = ["starts", "transfers_balance", "selected", "clearances_blocks_interceptions", "xP"]
 
+# Recorded together from 2022-23, but only from GW16 of that season: see `_blank_unrecorded`.
+XG_ERA_COLS = ["expected_goals", "expected_assists", "expected_goals_conceded", "starts"]
+
 MATCH_COLS = [
     "season", "gw", "kickoff_time", "fixture", "element", "code", "name", "position",
     "team", "team_code", "opponent_team", "opp_code", "was_home", "value",
@@ -171,6 +174,19 @@ def load_current_season(refresh: bool = False, workers: int = 8) -> pd.DataFrame
 
 # ---------------------------------------------------------------- combine
 
+def _blank_unrecorded(df: pd.DataFrame) -> pd.DataFrame:
+    """Make XG_ERA_COLS missing, not 0, for matches FPL never recorded them for.
+
+    The first 136 matches of 2022-23 (GW1-15) come with 0 for all four, which reads as a match
+    where nobody had a shot. A match that was played has 22 starts, so one with minutes but no
+    starts and no xG wasn't recorded.
+    """
+    totals = df.groupby(["season", "fixture"])[["minutes", "starts", "expected_goals"]].transform("sum")
+    unrecorded = (totals["minutes"] > 0) & (totals["starts"] == 0) & (totals["expected_goals"] == 0)
+    df[XG_ERA_COLS] = df[XG_ERA_COLS].mask(unrecorded)
+    return df
+
+
 def _finalise(df: pd.DataFrame) -> pd.DataFrame:
     for col in MATCH_COLS:
         if col not in df:
@@ -180,6 +196,7 @@ def _finalise(df: pd.DataFrame) -> pd.DataFrame:
     df["was_home"] = df["was_home"].astype(bool)
     for col in ["value", "team_h_score", "team_a_score", *STAT_COLS, *EXTRA_COLS]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
+    df = _blank_unrecorded(df)
     return df.dropna(subset=["code", "team_code", "opp_code"])
 
 

@@ -210,9 +210,9 @@ def _crowd(df: pd.DataFrame, shift: int) -> pd.DataFrame:
 
 def _luck(df: pd.DataFrame, shift: int) -> pd.DataFrame:
     """Goals minus xG and assists minus xA: the mean over LUCK_WINDOW matches and per 90 over
-    LUCK_LONG, counting only matches with xG (2022-23 on). 0 where there are none."""
+    LUCK_LONG, counting only matches with xG (2022-23 GW16 on). 0 where there are none."""
     df = df.sort_values("kickoff_time")
-    known = df["season"].str[:4].astype(int) >= 2022
+    known = (df["season"].str[:4].astype(int) >= 2022) & df["expected_goals"].notna()
     diff = pd.DataFrame({"g": (df["goals_scored"] - df["expected_goals"]).where(known),
                          "a": (df["assists"] - df["expected_assists"]).where(known),
                          "min": df["minutes"].where(known)}, index=df.index)
