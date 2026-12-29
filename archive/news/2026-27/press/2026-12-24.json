@@ -1,0 +1,222 @@
+{
+ "clubs": [
+  {
+   "club": "Arsenal",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We're not going to rush him back.\" Mikel Arteta on [Bukayo Saka]"
+    }
+   ],
+   "team": 1,
+   "team_code": 3
+  },
+  {
+   "club": "Aston Villa",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Maybe after the match on Saturday against Leeds United, maybe he's joining us.\" Unai Emery on [Victor Lindelöf]"
+    }
+   ],
+   "team": 2,
+   "team_code": 7
+  },
+  {
+   "club": "Bournemouth",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He trained two days now in a row. No concerns, no problems.\" Marco Rose on [Alex Scott]"
+    }
+   ],
+   "team": 3,
+   "team_code": 91
+  },
+  {
+   "club": "Brentford",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We are as we were last weekend. Obviously, we're without Caoimhin.\" Keith Andrews"
+    }
+   ],
+   "team": 4,
+   "team_code": 94
+  },
+  {
+   "club": "Brighton and Hove Albion",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He will come back to training next week. That's the first positive news.\" Fabian Hurzeler on [Kaoru Mitoma]"
+    }
+   ],
+   "team": 5,
+   "team_code": 36
+  },
+  {
+   "club": "Chelsea",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We will check – probably on Saturday we will decide everything.\" Xabi Alonso on [Joao Pedro]"
+    }
+   ],
+   "team": 6,
+   "team_code": 8
+  },
+  {
+   "club": "Coventry City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We're monitoring him and he's stayed away from too much contact so far.\" Frank Lampard on [Jack Rudoni]"
+    }
+   ],
+   "team": 7,
+   "team_code": 9
+  },
+  {
+   "club": "Crystal Palace",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "There is no change in their diagnosis.\" Thomas Frank on [Sarr, Riad, Ahanor, Timber and Doucoure]"
+    }
+   ],
+   "team": 8,
+   "team_code": 31
+  },
+  {
+   "club": "Everton",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "A private conversation with him, and he's fine.\" David Moyes on [Thierno Barry]"
+    }
+   ],
+   "team": 9,
+   "team_code": 11
+  },
+  {
+   "club": "Fulham",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "I think they will be ready for the game.\" Alvaro Arbeloa on [Larsson and Smith Rowe]"
+    }
+   ],
+   "team": 10,
+   "team_code": 54
+  },
+  {
+   "club": "Hull City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He is on the pitch, doing individual sessions, but we will see.\" Sergej Jakirovic on [Ryan Giles]"
+    }
+   ],
+   "team": 11,
+   "team_code": 88
+  },
+  {
+   "club": "Leeds United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We still have a few days, but both of them are very doubtful.\" Daniel Farke on [Gudmundsson and Stach]"
+    }
+   ],
+   "team": 13,
+   "team_code": 2
+  },
+  {
+   "club": "Liverpool",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We have to wait but it's true that he hasn't trained.\" Andoni Iraola on [Virgil van Dijk]"
+    }
+   ],
+   "team": 14,
+   "team_code": 14
+  },
+  {
+   "club": "Manchester City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We need to think to give him some rest, for sure.\" Enzo Maresca on [Erling Haaland]"
+    }
+   ],
+   "team": 15,
+   "team_code": 43
+  },
+  {
+   "club": "Newcastle United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "If he's able to play, that's a big question mark.\" Matthias Jaissle on [Dan Burn]"
+    }
+   ],
+   "team": 17,
+   "team_code": 4
+  },
+  {
+   "club": "Nottingham Forest",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "It looks like they can be in the matchday squad on Saturday.\" Oliver Glasner on [McAtee and Dominguez]"
+    }
+   ],
+   "team": 18,
+   "team_code": 17
+  },
+  {
+   "club": "Sunderland",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "A significant injury, we don't know yet how long it will be.\" Regis Le Bris on [Brian Brobbey]"
+    }
+   ],
+   "team": 20,
+   "team_code": 56
+  },
+  {
+   "club": "Tottenham Hotspur",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Tosin, not yet. Mudryk, not yet. The other players are all available now.\" Roberto De Zerbi"
+    }
+   ],
+   "team": 19,
+   "team_code": 6
+  }
+ ],
+ "fetched": "2026-12-26T07:46:00+00:00",
+ "updated": "2026-12-24"
+}
