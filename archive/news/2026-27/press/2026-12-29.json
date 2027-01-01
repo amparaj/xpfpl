@@ -1,0 +1,198 @@
+{
+ "clubs": [
+  {
+   "club": "Aston Villa",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Not big news. Tomorrow we'll see because we need to wait for some issues.\" Unai Emery"
+    }
+   ],
+   "team": 2,
+   "team_code": 7
+  },
+  {
+   "club": "Bournemouth",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "I have no doubts that he's going to do a good game.\" Marco Rose on [Julio Soler], who is set to replace Truffert"
+    }
+   ],
+   "team": 3,
+   "team_code": 91
+  },
+  {
+   "club": "Brentford",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Mathias has picked up a knock right on the final whistle, which is a shame, so that will put him out for a little bit.\" Keith Andrews on [Mathias Jensen]"
+    }
+   ],
+   "team": 4,
+   "team_code": 94
+  },
+  {
+   "club": "Brighton and Hove Albion",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He's back in training. Of course, not fully because you have to modify him after being out for such a long time.\" Fabian Hurzeler on [Kaoru Mitoma]"
+    }
+   ],
+   "team": 5,
+   "team_code": 36
+  },
+  {
+   "club": "Chelsea",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He picked up an injury during the week and he is going to be out for a few weeks, unfortunately.\" Xabi Alonso on [Marco Palestra]"
+    }
+   ],
+   "team": 6,
+   "team_code": 8
+  },
+  {
+   "club": "Coventry City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We'll see over the next 24 hours whether he's fit to start.\" Frank Lampard on [Jack Rudoni]"
+    }
+   ],
+   "team": 7,
+   "team_code": 9
+  },
+  {
+   "club": "Everton",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We do have a small squad of players to choose from, but in some ways, that can work well for a manager at times.\" David Moyes"
+    }
+   ],
+   "team": 9,
+   "team_code": 11
+  },
+  {
+   "club": "Hull City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He's not trained with the group yet, so we'll see if we can accelerate that in the next couple of days.\" Dean Holden on [Ryan Giles]"
+    }
+   ],
+   "team": 11,
+   "team_code": 88
+  },
+  {
+   "club": "Leeds United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "With them, we definitely have to take some late decisions.\" Daniel Farke on [Gudmundsson and Stach]"
+    }
+   ],
+   "team": 13,
+   "team_code": 2
+  },
+  {
+   "club": "Liverpool",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "It's more difficult maybe with Ryan, but I don't really know.\" Andoni Iraola on [Gravenberch and Van Dijk]"
+    }
+   ],
+   "team": 14,
+   "team_code": 14
+  },
+  {
+   "club": "Manchester City",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We need to think about resting players for sure because again, they cannot play every game.\" Enzo Maresca on rotation"
+    }
+   ],
+   "team": 15,
+   "team_code": 43
+  },
+  {
+   "club": "Manchester United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Yes, some players will be close, maybe to be part of the squad against Sunderland, but we need to check.\" Mauricio Pochettino"
+    }
+   ],
+   "team": 16,
+   "team_code": 1
+  },
+  {
+   "club": "Newcastle United",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "We will make the decision, I think, quite short before [kick-off] because I want to just see how the guys are mentally and physically.\" Matthias Jaissle on rotation"
+    }
+   ],
+   "team": 17,
+   "team_code": 4
+  },
+  {
+   "club": "Nottingham Forest",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "He had been out for 10 weeks, that's why I decided to leave him at home. But he's ready.\" Oliver Glasner on [Nicolas Dominguez]"
+    }
+   ],
+   "team": 18,
+   "team_code": 17
+  },
+  {
+   "club": "Sunderland",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "If everything is alright on Monday, Tuesday and so on, he should be able to start now.\" Regis Le Bris on [Wilson Isidor]"
+    }
+   ],
+   "team": 20,
+   "team_code": 56
+  },
+  {
+   "club": "Tottenham Hotspur",
+   "players": [],
+   "quotes": [
+    {
+     "by": null,
+     "text": "Tomorrow we have the last check to take the decision to play with him, to go on the bench or to go on the stands.\" Roberto De Zerbi on [Destiny Udogie]"
+    }
+   ],
+   "team": 19,
+   "team_code": 6
+  }
+ ],
+ "fetched": "2027-01-01T03:06:00+00:00",
+ "updated": "2026-12-29"
+}
