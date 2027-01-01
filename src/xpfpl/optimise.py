@@ -326,8 +326,14 @@ def _weekly_transfers(prob, df, ids, gameweeks, squad_vars, owned, cost, buy_cos
       free transfers  = last week's, minus the ones used, plus one, capped at 5
     Only upper bounds are written for the free-transfer count: having more is always at least
     as good, so the solver pushes it up by itself and the constraint stays linear.
+
+    Returns the hits per week and the count of rolled transfers the objective values. That count
+    ignores the cap after this week (`over`): otherwise a plan long enough to roll up to 5 sees one
+    transfer as worth nothing and spends it now on any tiny gain, so a 5-week plan from 1 free
+    transfer made a move that 3- and 4-week plans rejected. Real plans change before the cap is
+    reached. Already at 5 this week, a transfer not used really is lost, so it stays free to use.
     """
-    hits, ft = [], prob.add_variable("ft_0", lowBound=0, upBound=config.MAX_FREE_TRANSFERS,
+    hits, over, ft = [], [], prob.add_variable("ft_0", lowBound=0, upBound=config.MAX_FREE_TRANSFERS,
                                      cat="Integer")
     prob += ft == free_transfers
     balance = bank
@@ -355,9 +361,15 @@ def _weekly_transfers(prob, df, ids, gameweeks, squad_vars, owned, cost, buy_cos
         balance = cash
 
         nxt = prob.add_variable(f"ft_{gw}", lowBound=0, upBound=config.MAX_FREE_TRANSFERS, cat="Integer")
-        prob += nxt <= ft - (moves - week_hits) + 1
+        left = ft - (moves - week_hits) + 1
+        if i:
+            spare = prob.add_variable(f"over_{gw}", lowBound=0)
+            prob += nxt + spare <= left
+            over.append(spare)
+        else:
+            prob += nxt <= left
         ft = nxt
-    return hits, ft
+    return hits, ft + pulp.lpSum(over)
 
 
 def transfer_options(players: pd.DataFrame, gameweeks: list[int], counts=(0, 1, 2, 3),

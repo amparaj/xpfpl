@@ -598,16 +598,21 @@ def _monte_carlo(players: pd.DataFrame, gameweeks: list[int], plan, model: str, 
 
 
 def cmd_recommend(args) -> None:
-    from xpfpl import chips
+    from xpfpl import chips, horizon as horizons
     from xpfpl.data import api
     from xpfpl.myteam import load_my_team
     from xpfpl.optimise import solve
     from xpfpl.predict import predict_upcoming
 
     bs, fx = api.bootstrap(), api.fixtures()
+    picked = horizons.choose(api.next_gameweek(bs), args.active_chip) if args.horizon is None else None
+    if picked:
+        args.horizon = picked.horizon
     players, gameweeks = predict_upcoming(args.horizon, args.model, bs, fx)
     gw = gameweeks[0]
     print(f"Planning GW{gw} with a {len(gameweeks)}-GW horizon (GW{gameweeks[0]}-{gameweeks[-1]}), model: {args.model}")
+    if picked:
+        print(f"  Horizon chosen for you. {picked.reason} Use --horizon N to set your own.")
 
     counts = chips.fixture_counts(fx, gameweeks, list(players["team"].unique()))
     names = {t["id"]: t["short_name"] for t in bs["teams"]}
@@ -686,6 +691,17 @@ def cmd_recommend(args) -> None:
             ins = ", ".join(_label(players, p) for p in moves["in"]) or "-"
             cost = f"  (-{config.HIT_COST * moves['hits']} pts)" if moves["hits"] else ""
             print(f"  GW{future_gw}: OUT {outs}   IN {ins}{cost}")
+
+    further, further_gws = predict_upcoming(max(*config.HORIZON_CHECKS, args.horizon), args.model, bs, fx, save=False)
+    checks = horizons.agreement(further, further_gws, len(gameweeks), **kwargs, free_transfers=ft,
+                                max_hits=args.max_hits, plan_transfers=plan_transfers,
+                                price_weight=config.PRICE_WEIGHT,
+                                pool_size=config.POOL_SIZE if plan_transfers else None)
+    print("\n--- Does the horizon matter this week? ---")
+    print(f"  {horizons.verdict(checks, len(gameweeks))}")
+    for r in checks.itertuples():
+        outs, ins = (", ".join(players.at[p, "name"] for p in ids) for ids in (r.out, r[3]))
+        print(f"  {r.horizon} GWs: " + (f"OUT {outs}   IN {ins}" if r[3] else "no transfer"))
 
     _print_plan(players, plan, gw, "Your team")
     draws = _monte_carlo(players, gameweeks, plan, args.model, bs,
@@ -1030,7 +1046,9 @@ def main(argv: list[str] | None = None) -> None:
     for name, func, help_ in (("predict", cmd_predict, "xP for upcoming gameweeks"),
                               ("recommend", cmd_recommend, "team, transfers, captain and chip advice")):
         p = sub.add_parser(name, help=help_)
-        p.add_argument("--horizon", type=int, default=config.HORIZON)
+        p.add_argument("--horizon", type=int, default=config.HORIZON if name == "predict" else None,
+                       help="gameweeks to look ahead" + ("" if name == "predict" else
+                            f" (default: chosen for you, {config.HORIZON} in a normal week)"))
         p.add_argument("--model", choices=models.NAMES, default=config.MODEL)
         p.set_defaults(func=func)
         if name == "predict":

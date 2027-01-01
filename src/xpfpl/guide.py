@@ -169,8 +169,10 @@ GLOSSARY = [
      "forwards, no more than 3 from a club, a valid formation, and your free transfers and hits. It "
      "picks your transfers, XI, bench and captain."),
     ("Horizon",
-     f"How many gameweeks ahead the optimiser plans (default {config.HORIZON}). A longer horizon stops "
-     "it chasing one nice fixture. A shorter one reacts faster to form."),
+     f"How many gameweeks ahead the optimiser plans. It's picked for you: {config.HORIZON} in a normal week, "
+     f"1 on a Free Hit and {config.WILDCARD_HORIZON} on a Wildcard. A longer horizon stops it chasing one nice "
+     "fixture. A shorter one reacts faster to form. Plan Ahead also tells you whether other horizons would make "
+     "the same move."),
     ("Planning transfers",
      "With week-by-week planning on, the optimiser plans a squad for every gameweek of the horizon, "
      "saving free transfers and taking hits as the game does. You get a route like 'save this week, "
