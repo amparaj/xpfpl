@@ -47,7 +47,9 @@ MODEL = "ensemble"
 
 # Optimiser tuning parameters, all set by `xpfpl tune`: it scores candidate values by replaying 2023-24 and
 # 2024-25 in full and keeps whatever wins. The report is data/backtests/tuning.json.
-HORIZON = 3                # gameweeks to look ahead
+HORIZON = 3                # gameweeks to look ahead in a normal week (horizon.py picks it for you)
+WILDCARD_HORIZON = 5       # gameweeks to look ahead on a Wildcard: 126 replayed ones scored ~7 more over 8 weeks than with 3
+HORIZON_CHECKS = (3, 4, 5, 6)   # horizons tried to see whether this week's move depends on the choice
 DISCOUNT = 0.8             # weight of GW t+k relative to GW t is DISCOUNT**k (later predictions are less certain)
 BENCH_WEIGHT = 0.05        # value of bench points (they only count via auto-subs)
 FT_VALUE = 3.0             # xP value of rolling a free transfer to next week (at most; see the floor)

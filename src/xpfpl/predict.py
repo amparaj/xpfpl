@@ -11,7 +11,7 @@ from xpfpl.features import build_future_frame
 
 def predict_upcoming(horizon: int = config.HORIZON, model: str = config.MODEL,
                      bs: dict | None = None, fixtures: list[dict] | None = None,
-                     press: dict | None = None) -> tuple[pd.DataFrame, list[int]]:
+                     press: dict | None = None, save: bool = True) -> tuple[pd.DataFrame, list[int]]:
     """Returns (players, gameweeks): one row per player with an `xp_<gw>` column per gameweek.
 
     Also carries `price_delta`, the expected price change per gameweek; for the component
@@ -26,8 +26,9 @@ def predict_upcoming(horizon: int = config.HORIZON, model: str = config.MODEL,
     `pts_p90` and the chances of 10+ (`p_haul`) and of 2 or fewer (`p_blank`); every simulation
     for every week of the horizon goes to data/predictions/<season>/gwNN_<model>_sims.npz.
 
-    Every run is saved to data/predictions/<season>/gwNN_<model>.csv. The next gameweek's
-    deadline hasn't passed when this runs, so these are genuine pre-deadline forecasts, and
+    With `save=False` nothing is written and the simulations are skipped: a quick look further ahead
+    (horizon.py) that leaves the recorded forecast alone. Otherwise every run is saved to
+    data/predictions/<season>/gwNN_<model>.csv. The next gameweek's deadline hasn't passed when this runs, so these are genuine pre-deadline forecasts, and
     `xpfpl scorecard` scores them once the results are in.
     """
     bs = bs or api.bootstrap()
@@ -69,7 +70,8 @@ def predict_upcoming(horizon: int = config.HORIZON, model: str = config.MODEL,
     from xpfpl import setpieces
     frame = setpieces.apply(frame, pd.DataFrame(bs["elements"]), matches)
 
-    ranges = _simulate(frame, raw, predictor, matches, api.current_season(bs), next_gw, model)
+    ranges = (_simulate(frame, raw, predictor, matches, api.current_season(bs), next_gw, model) if save
+              else pd.DataFrame(index=pd.Index([], name="element")))
 
     # Sum fixtures within a gameweek (double gameweeks) and pivot to one column per GW.
     xp = frame.pivot_table(index="element", columns="gw", values="xp", aggfunc="sum")
@@ -102,6 +104,8 @@ def predict_upcoming(horizon: int = config.HORIZON, model: str = config.MODEL,
     out = out.join(ranges)
     out["made_at"] = pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")    # the Live Gameweek page shows it
     out.index.name = "element"
+    if not save:
+        return out, gameweeks
 
     folder = config.PREDICTIONS_DIR / api.current_season(bs)
     folder.mkdir(parents=True, exist_ok=True)

@@ -156,7 +156,7 @@ Useful options for `recommend`:
 
 | Option | Meaning |
 | --- | --- |
-| `--horizon 5` | how many gameweeks to plan over (see [Choosing a horizon](#choosing-a-horizon)) |
+| `--horizon 5` | set how many gameweeks to plan over (default: [picked for you](#choosing-a-horizon)) |
 | `--max-hits 1` | allow up to this many -4 transfers |
 | `--free-transfers N` | override the estimated free transfers |
 | `--bank 1.5` | override money in the bank (£m) |
@@ -172,37 +172,35 @@ Without `--team-id`, `recommend` builds the best squad from scratch within `--bu
 
 ### Choosing a horizon
 
-The horizon (`--horizon`, or **Horizon (GWs)** on the Plan Ahead tab) is how many gameweeks the
-optimiser adds up when it judges a squad. Each week further out counts for less (`DISCOUNT = 0.8`):
-this week counts fully, next week 0.8, the week after 0.64, and so on. A longer horizon makes it
-favour players with good runs of fixtures over one good week.
+The horizon is how many gameweeks the optimiser adds up when it judges a squad. Each week further out
+counts for less (`DISCOUNT = 0.8`): this week counts fully, next week 0.8, the week after 0.64, and so on.
 
-**Leave it at 3 unless you have a reason to change it.** 3 is the default because it scored best
-when whole seasons were replayed (see [Tuning](#tuning)), not because it was a guess:
-
-- **Forecasts fade fast.** How well the model ranks players drops each week further out: 0.55
-  one gameweek ahead, 0.45 two ahead, 0.37 three ahead. By week 4 or 5 the xP is mostly
-  season-long averages, with little real information about that week.
-- **A longer horizon adds noise.** It lets those weak late-week guesses pull transfers towards
-  players who only look good far out. Replaying 2023-24 and 2024-25, a 3-week horizon beat 5
-  and 8 by about a hundred points a season.
-- It also solves about 20 times faster than 8.
-
-When a different horizon makes sense:
+**It's picked for you** (`horizon.py`; **Auto** on the Plan Ahead tab, the default for `recommend`):
 
 | Situation | Horizon | Why |
 | --- | --- | --- |
-| Normal week | **3** | The tuned default |
+| Normal week | **3** | Forecasts fade fast, and looking further didn't score more |
 | Free Hit week | **1** | The squad reverts afterwards, so only that week counts |
-| Planning a Wildcard | **4-6** | You keep that squad for many weeks, so fixture runs matter more |
-| Blank or double gameweek within the next ~5 weeks | **Long enough to include it** | Otherwise the plan can't see it. A double's two matches add up and a blank counts 0 (tested on past seasons' doubles and blanks; not yet live) |
-| Banking free transfers for a later move | **Long enough to cover it** | So rolling the transfer shows its value |
+| Wildcard week | **5** | You keep that squad for weeks, so more fixtures count |
 
-A quick check: run the plan at 3 and again at 5. If this week's recommended transfer is the
-same, it's robust and you can act on it. If it changes, the extra weeks are driving the move,
-and those are the weeks the model predicts worst, so trust the 3-week answer unless you know
-something it doesn't, like a coming double gameweek. Only this week's transfer is ever real
-anyway: the later weeks get re-planned with fresh data every gameweek.
+The rule is simple because nothing cleverer earned its place. Six seasons (2020-21 to 2025-26), four
+replays each, no chips:
+
+| Rule | Points a season |
+| --- | --- |
+| Always 3 | 2217 |
+| Always 5 | 2214 |
+| Always 8 | 2212 |
+| The move most horizons from 3 to 8 agree on | 2209 |
+| 3, stretched to reach a blank or double | 2204 |
+
+Those gaps are noise. The Wildcard is the exception: 126 of them, played from replayed squads, scored
+about 7 points more (standard error 3) over the next 8 weeks when planned over 5 weeks instead of 3, and
+8 was no better than 5.
+
+Plan Ahead and `recommend` also solve the same week at 3, 4, 5 and 6 gameweeks and say whether this
+week's move changes. If it does, treat it as a close call. Set your own with `--horizon N` or by picking
+a number on the tab.
 
 ## Models
 

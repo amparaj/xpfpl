@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from xpfpl import config
 from xpfpl.myteam import selling_price
@@ -190,6 +191,39 @@ def test_weekly_plan_beats_holding_one_squad():
     held = solve(later, LONG_GWS, **common)
     planned = solve(later, LONG_GWS, **common, plan_transfers=True, time_limit=60)
     assert planned.objective >= held.objective - 1e-6
+
+
+def _one_small_upgrade(gws, gain=0.3):
+    """A squad that is the best there is, apart from one same-price swap worth `gain` xP a week."""
+    players = make_players(seed=11, gws=gws)
+    start = solve(players, gws, bank=100.0)
+    owned = {p: players.at[p, "price"] for p in start.squad}
+    xp = [f"xp_{g}" for g in gws]
+    players.loc[~players.index.isin(start.squad), xp] = 0.2
+    star = start.captains[gws[0]]
+    out = next(p for p in start.lineups[gws[0]] if p != star and players.at[p, "position"] == 3)
+    new = next(p for p in players.index if p not in owned and players.at[p, "position"] == 3)
+    players.loc[new, ["team", "price"]] = [players.at[out, "team"], players.at[out, "price"]]
+    players.loc[new, xp] = (players.loc[out, xp] + gain).to_numpy()
+    players["xp_total"] = players[xp].sum(axis=1)
+    return players, owned, new
+
+
+@pytest.mark.parametrize("weeks", [3, 5, 6])
+def test_a_long_weekly_plan_does_not_give_a_transfer_away_at_the_cap(weeks):
+    """Rolling from 1 reaches the cap of 5 within five weeks: this week's transfer still has its value."""
+    gws = list(range(10, 10 + weeks))
+    players, owned, _ = _one_small_upgrade(gws)
+    plan = solve(players, gws, current_squad=owned, bank=0.0, free_transfers=1, plan_transfers=True)
+    assert plan.transfers_in == [] and plan.future_transfers == {}
+
+
+def test_a_weekly_plan_at_the_cap_uses_the_transfer_it_would_lose():
+    gws = list(range(10, 13))
+    players, owned, new = _one_small_upgrade(gws)
+    plan = solve(players, gws, current_squad=owned, bank=0.0, free_transfers=config.MAX_FREE_TRANSFERS,
+                 plan_transfers=True)
+    assert plan.transfers_in == [new]
 
 
 def test_future_transfers_are_reported_per_gameweek():

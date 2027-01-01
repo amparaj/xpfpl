@@ -16,7 +16,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from xpfpl import (chips, config, field, guide, live_view, market_view, match_view, models, myteam, news_view, price_view,
+from xpfpl import (chips, config, field, guide, horizon as horizons, live_view, market_view, match_view, models, myteam, news_view, price_view,
                    profile_view, review, simulate)
 from xpfpl.data import api, cups
 from xpfpl.data.history import load_matches
@@ -129,6 +129,33 @@ def manager(team_id: int) -> tuple[dict, dict, list[dict]]:
 def run_solve(horizon: int, model: str, gameweeks: tuple[int, ...], data_stamp, **kwargs):
     players, _ = predictions(horizon, model, data_stamp)
     return solve(players, list(gameweeks), **kwargs)
+
+
+@st.cache_data(show_spinner="Looking further ahead...")
+def further_predictions(model: str, weeks: int, data_stamp) -> tuple[pd.DataFrame, list[int]]:
+    """A longer forecast for the horizon check only: it doesn't replace the saved one."""
+    bs, fx = live_data()
+    return predict_upcoming(weeks, model, bs, fx, save=False)
+
+
+@st.cache_data(show_spinner="Trying other horizons...")
+def run_horizon_check(model: str, data_stamp, chosen: int, **kwargs) -> pd.DataFrame:
+    players, gameweeks = further_predictions(model, max(*config.HORIZON_CHECKS, chosen), data_stamp)
+    return horizons.agreement(players, gameweeks, chosen, **kwargs)
+
+
+def show_horizon_check(table: pd.DataFrame, players: pd.DataFrame, chosen: int) -> None:
+    """Whether planning fewer or more weeks ahead would change this week's move."""
+    text = horizons.verdict(table, chosen)
+    if not text:
+        return
+    st.markdown(f"**Does the horizon matter this week?** {text}")
+    if table["same"].all():
+        return
+    names = lambda ids: ", ".join(players.at[p, "name"] for p in ids) or "-"     # noqa: E731
+    st.dataframe(pd.DataFrame({"Horizon": [f"{h} GWs" + (" (this plan)" if h == chosen else "") for h in table["horizon"]],
+                               "Out": table["out"].map(names), "In": table["in"].map(names)}),
+                 hide_index=True, width="stretch")
 
 
 @st.cache_data(show_spinner="Solving for 0, 1, 2 and 3 transfers...")
@@ -411,7 +438,8 @@ def settings_text(settings: dict | None, name: dict) -> str:
     if not settings:
         return ""
     ft = settings["free_transfers"]
-    parts = [f"{settings['horizon']} GW{'s' if settings['horizon'] != 1 else ''}", settings["model"],
+    parts = [f"{settings['horizon']} GW{'s' if settings['horizon'] != 1 else ''}"
+             + (" (auto)" if settings.get("horizon_auto") else ""), settings["model"],
              chips.CHIP_NAMES.get(settings["chip"], "no chip") if settings["chip"] else "no chip",
              f"{ft} free transfer{'s' if ft != 1 else ''}" + (" (estimated)" if settings["free_transfers_estimated"] else ""),
              f"bank £{settings['bank']:.1f}m", f"max {settings['max_hits']} penalt{'y' if settings['max_hits'] == 1 else 'ies'}",
@@ -903,15 +931,13 @@ with tab_plan:
         st.session_state["plan_picks_gw"] = next_gw
     with st.form("plan"):
         c = st.columns([1, 1, 1.2, 1.2, 1, 1])
-        horizon = c[0].slider("Horizon (GWs)", 1, 8, config.HORIZON,
-                              help="How many gameweeks ahead to plan for. Each week further out counts "
-                                   "for a bit less (x0.8 per week).\n\n"
-                                   "**3** is the default. It scored best when replaying past seasons, "
-                                   "because forecasts get much less reliable a few weeks out.\n\n"
-                                   "- **1** for a Free Hit week\n"
-                                   "- **4-6** when planning a Wildcard\n"
-                                   "- long enough to reach a blank or double gameweek you're planning for\n\n"
-                                   "Tip: try 3 and then 5. If this week's move doesn't change, you can trust it more.")
+        horizon_choice = c[0].selectbox(
+            "Horizon (GWs)", ["Auto", *range(1, 9)],
+            help="How many gameweeks ahead to plan for. Each week further out counts "
+                 f"for a bit less (x{config.DISCOUNT:g} per week).\n\n"
+                 f"**Auto** picks it for you: {config.HORIZON} in a normal week, 1 on a Free Hit and "
+                 f"{config.WILDCARD_HORIZON} on a Wildcard. The page also checks whether other horizons would "
+                 "make the same move.\n\nPick a number to set it yourself.")
         choices = models.trained()
         model = c[1].selectbox("Model", choices,
                                index=choices.index(config.MODEL) if config.MODEL in choices else 0,
@@ -939,6 +965,9 @@ with tab_plan:
 
     active = ACTIVE_CHIPS[chip_label]
     ft = me.free_transfers if isinstance(ft_choice, str) else ft_choice
+    picked = horizons.choose(next_gw, active)
+    auto = horizon_choice == "Auto"
+    horizon = picked.horizon if auto else int(horizon_choice)
     players, gameweeks = predictions(horizon, model, stamp())
     gw = gameweeks[0]
     labels = fixture_labels(bs, fx, gameweeks)
@@ -985,6 +1014,9 @@ with tab_plan:
         draws, plan, [g for g in plan_gws if g in draws.gameweeks], available, players["position"].to_dict())
 
     st.subheader(f"{me.name}: plan for GW{plan_gws[0]}" + (f"-{plan_gws[-1]}" if len(plan_gws) > 1 else ""))
+    span = f"{len(plan_gws)} gameweek{'s' if len(plan_gws) != 1 else ''}"
+    st.caption(f"Planning {span} ahead, chosen for you. {picked.reason}" if auto else
+               f"Planning {span} ahead, your choice. Auto would pick {picked.horizon}.")
     m = st.columns(5)
     m[0].metric("Transfers", len(plan.transfers_in))
     m[1].metric("Transfer penalties", f"-{config.HIT_COST * plan.hits}" if plan.hits else "0")
@@ -1020,6 +1052,10 @@ with tab_plan:
     else:
         st.success("No transfer this week. Save it for later." if not active else "Keep the current squad.")
 
+    if active not in ("wildcard", "freehit"):
+        show_horizon_check(run_horizon_check(model, stamp(), len(plan_gws), **kwargs, **settings_now),
+                           players, len(plan_gws))
+
     if plan.future_transfers:
         st.markdown("**Pencilled in for later weeks**")
         st.caption("Just a rough route. The plan starts again every week with new forecasts.")
@@ -1051,7 +1087,7 @@ with tab_plan:
         st.caption(f"Fix Always pick / Never pick above to be able to save this as your GW{gw} team.")
     else:
         save_team_panel(me, plan, players, gw, active, season, model, settings={
-            "horizon": int(horizon), "model": model, "chip": active, "free_transfers": int(ft),
+            "horizon": int(horizon), "horizon_auto": auto, "model": model, "chip": active, "free_transfers": int(ft),
             "free_transfers_estimated": isinstance(ft_choice, str), "bank": round(float(bank), 1),
             "max_hits": int(max_hits), "plan_transfers": bool(weekly), "value_prices": bool(value_prices),
             "must_have": [int(p) for p in must_have], "banned": [int(p) for p in banned]})
